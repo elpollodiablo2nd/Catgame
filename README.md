@@ -1,4 +1,28 @@
-# Le Chonck — Paris Mouse Run
+# Catgame
+
+Two games starring **Le Chonck**, the fat cat from Mistral AI.
+
+## 🎮 Chonck Chase (NEW!)
+
+A smooth-graphics HTML5 canvas platformer. Chonck bounds across moonlit
+rooftops **chasing unionized mice** that taunt him from billboards and
+awnings. Pounce on them, belly-flop shockwaves, chain combos, and collect
+golden mice. Features parallax dusk city, procedural WebAudio SFX, squash &
+stretch animation, and existential cat thoughts.
+
+**Play:** Open [`chonck-chase.html`](chonck-chase.html) in any modern browser.
+
+| Input | Action |
+|---|---|
+| `←` `→` / `A` `D` | Run |
+| `SPACE` / `↑` / `W` | Jump (double jump!) |
+| `↓` / `S` | Belly flop (shockwave catches nearby mice) |
+| `P` / `ESC` | Pause (Chonck takes a nap) |
+| `M` | Mute |
+
+---
+
+## Le Chonck — Paris Mouse Run
 
 A lofi-themed pixel platformer starring **Le Chonck**, the fat cat from Mistral AI.
 Dusk on the streets of Paris: scoop up mice, jump over street furniture, grab

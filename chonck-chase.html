@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chonck Chase — A Fat Cat Platformer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0d0d1a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', system, sans-serif;
+    overflow: hidden;
+  }
+  #game-wrap {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 0 80px rgba(255, 150, 50, 0.15), 0 8px 40px rgba(0,0,0,0.6);
+  }
+  canvas { display: block; border-radius: 16px; }
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 20px;
+    pointer-events: none;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  #score { font-size: 24px; }
+  #lives { font-size: 22px; letter-spacing: 4px; }
+  #combo {
+    position: absolute;
+    top: 60px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 20px;
+    font-weight: 800;
+    color: #ffd800;
+    text-shadow: 0 2px 12px rgba(255,120,0,0.8);
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 25, 0.88);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    text-align: center;
+    padding: 40px;
+    z-index: 10;
+  }
+  #overlay h1 {
+    font-size: 52px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #ffd800, #ff6b00, #ff2d55);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+    letter-spacing: -1px;
+  }
+  #overlay h2 { font-size: 22px; font-weight: 600; color: #ffb347; margin-bottom: 24px; }
+  #overlay p { font-size: 16px; color: #ccc; max-width: 480px; line-height: 1.6; margin-bottom: 8px; }
+  #overlay .funny { font-size: 14px; color: #888; font-style: italic; margin-top: 16px; }
+  #overlay button {
+    margin-top: 28px;
+    padding: 16px 48px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #1a1a2e;
+    background: linear-gradient(135deg, #ffd800, #ff9a00);
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 24px rgba(255, 170, 0, 0.4);
+  }
+  #overlay button:hover { transform: scale(1.06); box-shadow: 0 6px 32px rgba(255, 170, 0, 0.6); }
+  #overlay button:active { transform: scale(0.97); }
+  .keys { display: flex; gap: 24px; margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+  .key-item { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #aaa; }
+  .key-cap {
+    background: #2a2a3e;
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-family: monospace;
+    font-size: 13px;
+    color: #ffd800;
+  }
+  #credit {
+    margin-top: 14px;
+    font-size: 12px;
+    color: #555;
+  }
+  #credit a { color: #ff9a00; text-decoration: none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game" width="960" height="540"></canvas>
+  <div id="hud">
+    <div id="score">🐭 0</div>
+    <div id="lives">❤️❤️❤️</div>
+  </div>
+  <div id="combo"></div>
+  <div id="overlay">
+    <h1>CHONCK CHASE</h1>
+    <h2>One fat cat. Infinite mice. Zero chill.</h2>
+    <p>You are <strong>Chonck</strong>, the chonkiest cat in all of Mistral.
+    The mice have formed a union and they're <em>taunting you</em> from the rooftops.
+    Chase them down. Bounce on their heads. Enjoy the cardio.</p>
+    <p class="funny">"I could have been a lean mean hunting machine," Chonck thinks,
+    "but instead I chose violence... and snacks."</p>
+    <div class="keys">
+      <div class="key-item"><span class="key-cap">← →</span> / <span class="key-cap">A D</span> Move</div>
+      <div class="key-item"><span class="key-cap">SPACE</span> Jump (double!)</div>
+      <div class="key-item"><span class="key-cap">↓</span> Belly flop</div>
+      <div class="key-item"><span class="key-cap">P</span> Pause</div>
+    </div>
+    <button id="start-btn">CHASE THE MICE</button>
+    <div id="credit">coded with Le chonck from <a href="https://mistral.ai" target="_blank">Mistral AI</a></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ====== CONFIG ======
+const W = 960, H = 540;
+const GRAVITY = 0.55;
+const MOVE_SPEED = 4.2;
+const JUMP_VEL = -11.5;
+const DOUBLE_JUMP_VEL = -9.5;
+const GROUND_Y = H - 60;
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+const comboEl = document.getElementById('combo');
+const startBtn = document.getElementById('start-btn');
+
+// ====== AUDIO (WebAudio, no assets) ======
+let audioCtx = null;
+let muted = false;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+function beep(freq, dur, type = 'sine', vol = 0.08, slideTo = null) {
+  if (muted || !audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+  g.gain.setValueAtTime(vol, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + dur);
+}
+const SFX = {
+  jump: () => beep(300, 0.15, 'square', 0.05, 600),
+  doubleJump: () => { beep(400, 0.12, 'square', 0.05, 800); setTimeout(() => beep(600, 0.1, 'square', 0.04, 1000), 60); },
+  catchMouse: () => { beep(800, 0.08, 'sine', 0.1, 1200); setTimeout(() => beep(1200, 0.1, 'sine', 0.08, 1600), 70); },
+  goldenMouse: () => { [600,800,1000,1400].forEach((f,i) => setTimeout(() => beep(f, 0.12, 'sine', 0.1), i*80)); },
+  hurt: () => beep(200, 0.3, 'sawtooth', 0.08, 80),
+  flop: () => beep(120, 0.2, 'sine', 0.12, 60),
+  meow: () => { beep(500, 0.2, 'sawtooth', 0.04, 700); setTimeout(() => beep(700, 0.25, 'sawtooth', 0.04, 400), 180); },
+  squeak: () => beep(2000, 0.06, 'sine', 0.03, 2500),
+  gameOver: () => { [400,300,200,100].forEach((f,i) => setTimeout(() => beep(f, 0.3, 'sawtooth', 0.06), i*200)); },
+};
+
+// ====== INPUT ======
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  if (e.code === 'KeyM') { muted = !muted; }
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// Touch controls
+let touchLeft = false, touchRight = false, touchJump = false;
+canvas.addEventListener('touchstart', handleTouch, { passive: false });
+canvas.addEventListener('touchmove', handleTouch, { passive: false });
+canvas.addEventListener('touchend', e => { touchLeft = touchRight = touchJump = false; }, { passive: false });
+function handleTouch(e) {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  for (const t of e.changedTouches) {
+    const x = (t.clientX - rect.left) / rect.width;
+    if (x < 0.33) { touchLeft = true; touchRight = false; }
+    else if (x < 0.66) { touchRight = true; touchLeft = false; }
+    else { touchJump = true; tryJump(); }
+  }
+}
+
+// ====== GAME STATE ======
+let state = 'menu'; // menu, playing, paused, gameover
+let score = 0;
+let lives = 3;
+let combo = 0;
+let comboTimer = 0;
+let frame = 0;
+let cameraX = 0;
+let levelSpeed = 1;
+let gameTime = 0;
+
+// ====== CAT (Chonck) ======
+const cat = {
+  x: 200, y: GROUND_Y - 80,
+  vx: 0, vy: 0,
+  w: 90, h: 70,
+  onGround: false,
+  jumps: 0,
+  maxJumps: 2,
+  facing: 1,
+  flopping: false,
+  flopTimer: 0,
+  invincible: 0,
+  squash: 1, // for squash & stretch
+  blinkTimer: 0,
+  blinking: false,
+  mood: 'determined', // determined, happy, ouch, scheming
+  moodTimer: 0,
+  tailWag: 0,
+  legPhase: 0,
+};
+
+// ====== MICE ======
+let mice = [];
+let mouseIdCounter = 0;
+function spawnMouse(x, y, golden = false) {
+  mice.push({
+    id: mouseIdCounter++,
+    x, y,
+    vx: (Math.random() - 0.5) * 2,
+    vy: 0,
+    w: 28, h: 20,
+    golden,
+    onGround: false,
+    panicTimer: 0,
+    squeakTimer: Math.random() * 120,
+    legPhase: Math.random() * Math.PI * 2,
+    alive: true,
+    caught: false,
+    catchTimer: 0,
+    taunt: Math.random() < 0.3 ? ['nyah nyah','too slow!','wheee!','catch me!'][Math.floor(Math.random()*4)] : null,
+    tauntTimer: 90 + Math.random() * 120,
+  });
+}
+
+// ====== PLATFORMS ======
+let platforms = [];
+function generateLevel() {
+  platforms = [];
+  // Ground segments with gaps
+  let gx = -200;
+  while (gx < 8000) {
+    const gw = 300 + Math.random() * 400;
+    platforms.push({ x: gx, y: GROUND_Y, w: gw, h: H - GROUND_Y, type: 'ground' });
+    gx += gw + 80 + Math.random() * 120; // gap
+  }
+  // Floating platforms
+  for (let i = 0; i < 40; i++) {
+    const px = 400 + i * 250 + Math.random() * 150;
+    const py = 120 + Math.random() * 280;
+    const pw = 100 + Math.random() * 120;
+    platforms.push({ x: px, y: py, w: pw, h: 20, type: 'float' });
+  }
+}
+
+// ====== PARTICLES ======
+let particles = [];
+function spawnParticles(x, y, count, color, speed = 3, life = 30) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = Math.random() * speed;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s - 1,
+      life, maxLife: life,
+      color,
+      size: 2 + Math.random() * 4,
+    });
+  }
+}
+
+// ====== FLOATING TEXTS ======
+let floatTexts = [];
+function addFloatText(x, y, text, color = '#ffd800', size = 24) {
+  floatTexts.push({ x, y, text, color, size, life: 60, maxLife: 60 });
+}
+
+// ====== BACKGROUND ELEMENTS ======
+const clouds = [];
+for (let i = 0; i < 8; i++) {
+  clouds.push({ x: Math.random() * W * 2, y: 40 + Math.random() * 120, s: 0.5 + Math.random() * 0.8, speed: 0.1 + Math.random() * 0.2 });
+}
+const buildings = [];
+for (let i = 0; i < 30; i++) {
+  buildings.push({
+    x: i * 180 + Math.random() * 60,
+    w: 100 + Math.random() * 80,
+    h: 150 + Math.random() * 250,
+    hue: 230 + Math.random() * 30,
+    lit: Array.from({length: 20}, () => Math.random() < 0.4),
+  });
+}
+
+// ====== GAME FLOW ======
+function resetGame() {
+  score = 0; lives = 3; combo = 0; comboTimer = 0;
+  frame = 0; cameraX = 0; levelSpeed = 1; gameTime = 0;
+  cat.x = 200; cat.y = GROUND_Y - 80;
+  cat.vx = 0; cat.vy = 0; cat.jumps = 0; cat.invincible = 0;
+  cat.mood = 'determined'; cat.flopping = false;
+  mice = []; particles = []; floatTexts = [];
+  generateLevel();
+  // Spawn initial mice
+  for (let i = 0; i < 8; i++) {
+    spawnMouse(600 + i * 400 + Math.random() * 200, 100 + Math.random() * 300, Math.random() < 0.15);
+  }
+  updateHUD();
+}
+
+function startGame() {
+  initAudio();
+  resetGame();
+  state = 'playing';
+  overlay.classList.add('hidden');
+  SFX.meow();
+}
+
+function gameOver() {
+  state = 'gameover';
+  SFX.gameOver();
+  overlay.classList.remove('hidden');
+  overlay.querySelector('h1').textContent = 'GAME OVER';
+  overlay.querySelector('h2').textContent = `You caught ${score} mice!`;
+  const messages = [
+    "The mice send their condolences. And a fruit basket. And a tiny violin.",
+    "Chonck has decided to pursue a career in competitive napping instead.",
+    "Somewhere, a mouse is doing a little dance. It's horrifying.",
+    "The vet says Chonck needs to 'watch his figure.' The vet is a mouse.",
+    "Chonck will be back. After a snack. And a nap. And another snack.",
+  ];
+  overlay.querySelector('.funny').textContent = messages[Math.floor(Math.random() * messages.length)];
+  startBtn.textContent = 'TRY AGAIN';
+}
+
+function togglePause() {
+  if (state === 'playing') { state = 'paused'; }
+  else if (state === 'paused') { state = 'playing'; }
+}
+
+function updateHUD() {
+  scoreEl.textContent = `🐭 ${score}`;
+  livesEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+}
+
+function showCombo(n) {
+  const labels = ['','Nice!','On a roll!','CHONK STREAK!','ABSOLUTE UNIT!','LEGENDARY CHONK!'];
+  comboEl.textContent = labels[Math.min(n, labels.length - 1)] + ` x${n}`;
+  comboEl.style.opacity = '1';
+  clearTimeout(showCombo._t);
+  showCombo._t = setTimeout(() => { comboEl.style.opacity = '0'; }, 1200);
+}
+
+// ====== PHYSICS HELPERS ======
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function tryJump() {
+  if (state !== 'playing') return;
+  if (cat.jumps < cat.maxJumps) {
+    cat.vy = cat.jumps === 0 ? JUMP_VEL : DOUBLE_JUMP_VEL;
+    cat.jumps++;
+    cat.onGround = false;
+    cat.squash = 0.7;
+    if (cat.jumps === 1) SFX.jump(); else SFX.doubleJump();
+    spawnParticles(cat.x + cat.w/2, cat.y + cat.h, 6, '#ffccaa', 2, 20);
+  }
+}
+
+// ====== UPDATE ======
+function update() {
+  frame++;
+  gameTime++;
+
+  if (state !== 'playing') return;
+
+  // Difficulty ramps up
+  levelSpeed = 1 + gameTime / 3000;
+
+  // --- Cat input ---
+  const left = keys['ArrowLeft'] || keys['KeyA'] || touchLeft;
+  const right = keys['ArrowRight'] || keys['KeyD'] || touchRight;
+  const down = keys['ArrowDown'] || keys['KeyS'];
+
+  if (left) { cat.vx = -MOVE_SPEED * levelSpeed; cat.facing = -1; }
+  else if (right) { cat.vx = MOVE_SPEED * levelSpeed; cat.facing = 1; }
+  else { cat.vx *= 0.8; if (Math.abs(cat.vx) < 0.1) cat.vx = 0; }
+
+  if (keys['Space'] || keys['ArrowUp'] || keys['KeyW']) {
+    if (!keys['_jumpHeld']) { tryJump(); keys['_jumpHeld'] = true; }
+  } else { keys['_jumpHeld'] = false; }
+
+  // Belly flop
+  if (down && !cat.onGround && !cat.flopping) {
+    cat.flopping = true;
+    cat.vy = 14;
+    cat.vx *= 0.3;
+    SFX.flop();
+  }
+
+  // --- Cat physics ---
+  cat.vy += GRAVITY;
+  cat.x += cat.vx;
+  cat.y += cat.vy;
+  cat.x = Math.max(0, cat.x);
+
+  // Squash & stretch recovery
+  cat.squash += (1 - cat.squash) * 0.15;
+  if (cat.invincible > 0) cat.invincible--;
+  if (cat.moodTimer > 0) { cat.moodTimer--; if (cat.moodTimer === 0) cat.mood = 'determined'; }
+  cat.tailWag += 0.15;
+  if (Math.abs(cat.vx) > 0.5) cat.legPhase += 0.3;
+
+  // Blinking
+  cat.blinkTimer++;
+  if (cat.blinkTimer > 180) { cat.blinking = true; if (cat.blinkTimer > 190) { cat.blinking = false; cat.blinkTimer = 0; } }
+
+  // Platform collision for cat
+  cat.onGround = false;
+  for (const p of platforms) {
+    if (rectsOverlap(cat, p)) {
+      if (cat.vy > 0 && cat.y + cat.h - cat.vy <= p.y + 10) {
+        // Landing on top
+        if (cat.flopping) {
+          cat.flopping = false;
+          cat.squash = 1.4;
+          spawnParticles(cat.x + cat.w/2, cat.y + cat.h, 12, '#ccaa88', 4, 25);
+          // Shockwave: catch nearby mice
+          for (const m of mice) {
+            if (m.alive && !m.caught && Math.abs(m.x - cat.x) < 120 && Math.abs(m.y - cat.y) < 60) {
+              catchMouse(m);
+            }
+          }
+        }
+        cat.y = p.y - cat.h;
+        cat.vy = 0;
+        cat.onGround = true;
+        cat.jumps = 0;
+        if (cat.squash < 1) cat.squash = 1.2;
+      } else if (cat.vy < 0 && cat.y - cat.vy >= p.y + p.h - 10) {
+        cat.y = p.y + p.h;
+        cat.vy = 0;
+      }
+    }
+  }
+
+  // Fell in a gap
+  if (cat.y > H + 100) {
+    hurtCat('fall');
+    cat.x = cameraX + 200; cat.y = 100; cat.vy = 0;
+  }
+
+  // Camera follows cat
+  const targetCam = Math.max(0, cat.x - W * 0.35);
+  cameraX += (targetCam - cameraX) * 0.08;
+
+  // --- Mice AI ---
+  for (const m of mice) {
+    if (!m.alive) continue;
+    if (m.caught) { m.catchTimer++; if (m.catchTimer > 30) m.alive = false; continue; }
+
+    m.legPhase += 0.25;
+    m.squeakTimer--;
+    if (m.squeakTimer <= 0) { m.squeakTimer = 120 + Math.random() * 180; if (Math.abs(m.x - cat.x) < 400) SFX.squeak(); }
+
+    if (m.taunt) {
+      m.tauntTimer--;
+      if (m.tauntTimer <= 0) m.taunt = null;
+    }
+
+    // Panic when cat is near
+    const dx = cat.x - m.x;
+    const dy = cat.y - m.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 200) {
+      m.panicTimer = 60;
+      // Run away!
+      m.vx = dx > 0 ? -3.5 : 3.5;
+      if (m.onGround && Math.random() < 0.04) m.vy = -8; // panic jump
+    } else {
+      if (m.panicTimer > 0) m.panicTimer--;
+      else { m.vx += (Math.random() - 0.5) * 0.3; m.vx *= 0.95; m.vx = Math.max(-1.5, Math.min(1.5, m.vx)); }
+    }
+
+    // Mouse physics
+    m.vy += GRAVITY * 0.8;
+    m.x += m.vx;
+    m.y += m.vy;
+    m.onGround = false;
+    for (const p of platforms) {
+      if (rectsOverlap(m, p)) {
+        if (m.vy > 0 && m.y + m.h - m.vy <= p.y + 5) {
+          m.y = p.y - m.h; m.vy = 0; m.onGround = true;
+        }
+      }
+    }
+    // Mice don't fall in gaps — they're too smart (and tiny)
+    if (m.y > H + 50) { m.y = 50; m.x = cameraX + W + 100; }
+
+    // Keep mice roughly in the active area
+    if (m.x < cameraX - 200) m.x = cameraX - 200;
+
+    // Cat catches mouse
+    if (cat.invincible <= 0 && rectsOverlap(cat, m)) {
+      // Did cat land on top?
+      if (cat.vy > 0 && cat.y + cat.h - cat.vy <= m.y + 8) {
+        catchMouse(m);
+        cat.vy = -7; // bounce
+      } else if (cat.flopping) {
+        catchMouse(m);
+      } else {
+        // Side collision — mouse escapes but cat gets a small boost
+        m.vx = dx > 0 ? -5 : 5;
+        m.vy = -4;
+      }
+    }
+  }
+
+  // Spawn new mice ahead of the player
+  const miceAhead = mice.filter(m => m.alive && !m.caught && m.x > cat.x + W * 0.5).length;
+  if (miceAhead < 5 && Math.random() < 0.02) {
+    spawnMouse(cameraX + W + 100 + Math.random() * 200, 80 + Math.random() * 300, Math.random() < 0.12);
+  }
+
+  // Clean up old mice
+  mice = mice.filter(m => m.alive && m.x > cameraX - 400);
+
+  // --- Particles ---
+  for (const p of particles) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.life--;
+  }
+  particles = particles.filter(p => p.life > 0);
+
+  // --- Floating texts ---
+  for (const t of floatTexts) { t.y -= 0.8; t.life--; }
+  floatTexts = floatTexts.filter(t => t.life > 0);
+
+  // --- Combo timer ---
+  if (comboTimer > 0) { comboTimer--; if (comboTimer === 0) combo = 0; }
+
+  // --- Clouds ---
+  for (const c of clouds) {
+    c.x -= c.speed * levelSpeed;
+    if (c.x < -100) { c.x = W + 100; c.y = 40 + Math.random() * 120; }
+  }
+}
+
+function catchMouse(m) {
+  m.caught = true;
+  m.catchTimer = 0;
+  combo++;
+  comboTimer = 180; // 3 seconds to keep the combo
+  const points = m.golden ? 100 : 10;
+  const bonus = combo > 1 ? Math.floor(points * (1 + combo * 0.25)) : points;
+  score += bonus;
+  updateHUD();
+  if (m.golden) {
+    SFX.goldenMouse();
+    spawnParticles(m.x + m.w/2, m.y + m.h/2, 20, '#ffd800', 5, 40);
+    addFloatText(m.x, m.y - 20, `GOLDEN! +${bonus}`, '#ffd800', 28);
+  } else {
+    SFX.catchMouse();
+    spawnParticles(m.x + m.w/2, m.y + m.h/2, 10, '#ffb347', 3, 30);
+    addFloatText(m.x, m.y - 20, `+${bonus}`, '#fff', 20);
+  }
+  if (combo >= 2) showCombo(combo);
+  cat.mood = 'happy'; cat.moodTimer = 60;
+  // Occasionally meow triumphantly
+  if (combo % 5 === 0) SFX.meow();
+}
+
+function hurtCat(reason) {
+  if (cat.invincible > 0) return;
+  lives--;
+  updateHUD();
+  cat.invincible = 120;
+  cat.mood = 'ouch'; cat.moodTimer = 90;
+  combo = 0;
+  SFX.hurt();
+  spawnParticles(cat.x + cat.w/2, cat.y + cat.h/2, 15, '#ff4444', 4, 30);
+  if (lives <= 0) gameOver();
+}
+
+// ====== RENDERING ======
+function render() {
+  // Sky gradient (dusk)
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#1a1a3e');
+  sky.addColorStop(0.4, '#2d1b4e');
+  sky.addColorStop(0.7, '#7b2d5e');
+  sky.addColorStop(1, '#e85d3d');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Stars
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  for (let i = 0; i < 40; i++) {
+    const sx = ((i * 137.5 - cameraX * 0.05) % W + W) % W;
+    const sy = (i * 53) % 200;
+    const tw = Math.sin(frame * 0.03 + i) * 0.3 + 0.7;
+    ctx.globalAlpha = tw * 0.6;
+    ctx.fillRect(sx, sy, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+
+  // Moon
+  const moonX = W - 150 - cameraX * 0.02;
+  ctx.fillStyle = '#fff8e7';
+  ctx.beginPath(); ctx.arc(moonX, 80, 45, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(200,190,170,0.4)';
+  ctx.beginPath(); ctx.arc(moonX - 15, 70, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(moonX + 10, 90, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(moonX + 5, 65, 4, 0, Math.PI * 2); ctx.fill();
+
+  // Clouds
+  for (const c of clouds) {
+    drawCloud(c.x - cameraX * 0.1, c.y, c.s);
+  }
+
+  // Far buildings (parallax)
+  drawBuildings(0.2, 0.4);
+  // Near buildings
+  drawBuildings(0.5, 0.7);
+
+  // World-transformed elements
+  ctx.save();
+  ctx.translate(-cameraX, 0);
+
+  // Platforms
+  for (const p of platforms) {
+    if (p.x + p.w < cameraX - 50 || p.x > cameraX + W + 50) continue;
+    drawPlatform(p);
+  }
+
+  // Mice
+  for (const m of mice) {
+    if (m.x + m.w < cameraX - 50 || m.x > cameraX + W + 50) continue;
+    drawMouse(m);
+  }
+
+  // Particles
+  for (const p of particles) {
+    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * (p.life / p.maxLife), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Cat
+  drawCat();
+
+  // Floating texts
+  for (const t of floatTexts) {
+    ctx.globalAlpha = t.life / t.maxLife;
+    ctx.fillStyle = t.color;
+    ctx.font = `900 ${t.size}px 'Segoe UI', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = 4;
+    ctx.strokeText(t.text, t.x, t.y);
+    ctx.fillText(t.text, t.x, t.y);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+
+  // Pause overlay
+  if (state === 'paused') {
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ffd800';
+    ctx.font = '900 48px \'Segoe UI\', sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PAUSED', W/2, H/2 - 10);
+    ctx.fillStyle = '#fff';
+    ctx.font = '18px \'Segoe UI\', sans-serif';
+    ctx.fillText('Chonck is having a quick nap. Press P to resume.', W/2, H/2 + 30);
+  }
+}
+
+function drawCloud(x, y, s) {
+  ctx.fillStyle = 'rgba(255, 200, 180, 0.15)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 40 * s, 15 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + 30 * s, y + 5 * s, 30 * s, 12 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(x - 30 * s, y + 5 * s, 25 * s, 10 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawBuildings(parallax, alpha) {
+  const offset = cameraX * parallax;
+  for (const b of buildings) {
+    const bx = ((b.x - offset) % (W + 400) + W + 400) % (W + 400) - 200;
+    if (bx > W + 100 || bx + b.w < -100) continue;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = `hsl(${b.hue}, 30%, ${10 + parallax * 10}%)`;
+    ctx.fillRect(bx, H - b.h - 40, b.w, b.h);
+    // Windows
+    ctx.fillStyle = 'rgba(255, 220, 130, 0.5)';
+    const cols = Math.floor(b.w / 25);
+    const rows = Math.floor(b.h / 30);
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        const idx = (i * 7 + j * 13) % b.lit.length;
+        if (b.lit[idx]) {
+          ctx.fillRect(bx + 8 + i * 25, H - b.h - 30 + j * 30, 10, 14);
+        }
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawPlatform(p) {
+  if (p.type === 'ground') {
+    // Rooftop ground
+    const grad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+    grad.addColorStop(0, '#4a3a5a');
+    grad.addColorStop(0.1, '#3a2a4a');
+    grad.addColorStop(1, '#1a0a2a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    // Roof edge highlight
+    ctx.fillStyle = '#6a4a7a';
+    ctx.fillRect(p.x, p.y, p.w, 4);
+    // Roof tiles
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    for (let tx = p.x; tx < p.x + p.w; tx += 30) {
+      ctx.fillRect(tx, p.y + 4, 2, 12);
+    }
+  } else {
+    // Floating platform (awning / billboard)
+    ctx.fillStyle = '#8a4a3a';
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+    ctx.fill();
+    ctx.fillStyle = '#aa5a4a';
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, 6, 3);
+    ctx.fill();
+    // Stripes (awning style)
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    for (let sx = p.x + 10; sx < p.x + p.w - 5; sx += 24) {
+      ctx.fillRect(sx, p.y + 6, 12, p.h - 6);
+    }
+  }
+}
+
+function drawMouse(m) {
+  ctx.save();
+  ctx.translate(m.x + m.w/2, m.y + m.h/2);
+
+  if (m.caught) {
+    // Squished / caught animation
+    const t = m.catchTimer / 30;
+    ctx.globalAlpha = 1 - t;
+    ctx.scale(1 + t, 1 - t * 0.7);
+  }
+
+  const bodyColor = m.golden ? '#ffd800' : '#9a8a9a';
+  const bellyColor = m.golden ? '#fff0a0' : '#c8b8c8';
+  const flip = m.vx > 0 ? 1 : -1;
+  ctx.scale(flip, 1);
+
+  // Tail
+  ctx.strokeStyle = m.golden ? '#e8b800' : '#8a7a8a';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-12, 2);
+  ctx.quadraticCurveTo(-22, 0 + Math.sin(m.legPhase) * 3, -26, -6 + Math.sin(m.legPhase * 0.7) * 4);
+  ctx.stroke();
+
+  // Body
+  ctx.fillStyle = bodyColor;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 13, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Belly
+  ctx.fillStyle = bellyColor;
+  ctx.beginPath();
+  ctx.ellipse(2, 3, 8, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legs (scurrying)
+  ctx.strokeStyle = m.golden ? '#e8b800' : '#7a6a7a';
+  ctx.lineWidth = 2;
+  const legSwing = Math.sin(m.legPhase * 2) * 3;
+  ctx.beginPath();
+  ctx.moveTo(-6, 7); ctx.lineTo(-6 + legSwing, 11);
+  ctx.moveTo(6, 7); ctx.lineTo(6 - legSwing, 11);
+  ctx.stroke();
+
+  // Head
+  ctx.fillStyle = bodyColor;
+  ctx.beginPath();
+  ctx.arc(10, -5, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ears
+  ctx.beginPath();
+  ctx.arc(7, -11, 4, 0, Math.PI * 2);
+  ctx.arc(13, -11, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = m.golden ? '#ffe888' : '#c8a8b8';
+  ctx.beginPath();
+  ctx.arc(7, -11, 2, 0, Math.PI * 2);
+  ctx.arc(13, -11, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eye (panicked when cat is near)
+  const panicked = m.panicTimer > 0;
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath();
+  ctx.arc(13, -6, panicked ? 2 : 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  if (panicked) {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(13.5, -6.5, 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Nose
+  ctx.fillStyle = '#ff8888';
+  ctx.beginPath();
+  ctx.arc(17, -4, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Whiskers
+  ctx.strokeStyle = 'rgba(200,200,200,0.5)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(15, -3); ctx.lineTo(22, -5);
+  ctx.moveTo(15, -2); ctx.lineTo(22, -1);
+  ctx.stroke();
+
+  // Golden sparkle
+  if (m.golden && !m.caught) {
+    ctx.fillStyle = '#fff';
+    const sp = Math.sin(frame * 0.2 + m.id) * 0.5 + 0.5;
+    ctx.globalAlpha = sp;
+    drawStar(0, -18, 4, 2, 5);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.restore();
+
+  // Taunt bubble
+  if (m.taunt && !m.caught) {
+    ctx.save();
+    ctx.font = 'bold 11px \'Segoe UI\', sans-serif';
+    const tw = ctx.measureText(m.taunt).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath();
+    ctx.roundRect(m.x + m.w/2 - tw/2 - 6, m.y - 28, tw + 12, 18, 8);
+    ctx.fill();
+    ctx.fillStyle = '#333';
+    ctx.textAlign = 'center';
+    ctx.fillText(m.taunt, m.x + m.w/2, m.y - 15);
+    ctx.restore();
+  }
+}
+
+function drawStar(cx, cy, outer, inner, points) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawCat() {
+  const c = cat;
+  ctx.save();
+  ctx.translate(c.x + c.w/2, c.y + c.h/2);
+
+  // Invincibility flicker
+  if (c.invincible > 0 && Math.floor(frame / 4) % 2 === 0) ctx.globalAlpha = 0.4;
+
+  ctx.scale(c.facing * (2 - c.squash), c.squash);
+
+  const orange = '#f59e42';
+  const darkOrange = '#e07b2a';
+  const cream = '#ffe8c8';
+  const stripe = '#d96a1a';
+
+  // Tail (big fluffy wagging tail)
+  ctx.strokeStyle = orange;
+  ctx.lineWidth = 12;
+  ctx.lineCap = 'round';
+  const wag = Math.sin(c.tailWag) * 0.3;
+  ctx.beginPath();
+  ctx.moveTo(-30, 5);
+  ctx.quadraticCurveTo(-55, -5 + wag * 20, -50, -30 + wag * 30);
+  ctx.stroke();
+  // Tail stripes
+  ctx.strokeStyle = stripe;
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(-42, -8 + wag * 15);
+  ctx.lineTo(-46, -14 + wag * 18);
+  ctx.stroke();
+  // Tail tip (cream)
+  ctx.strokeStyle = cream;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(-49, -24 + wag * 28);
+  ctx.lineTo(-50, -30 + wag * 30);
+  ctx.stroke();
+
+  // Back legs
+  const legSwing = Math.sin(c.legPhase) * (Math.abs(c.vx) > 0.5 ? 5 : 0);
+  ctx.fillStyle = darkOrange;
+  ctx.beginPath();
+  ctx.ellipse(-20 + legSwing, 28, 10, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(18 - legSwing, 28, 10, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Body (very round, very chonky)
+  const bodyGrad = ctx.createRadialGradient(-5, -5, 5, 0, 5, 40);
+  bodyGrad.addColorStop(0, orange);
+  bodyGrad.addColorStop(1, darkOrange);
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 38, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Belly (cream patch)
+  ctx.fillStyle = cream;
+  ctx.beginPath();
+  ctx.ellipse(8, 12, 22, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Body stripes
+  ctx.strokeStyle = stripe;
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-25, -8); ctx.quadraticCurveTo(-20, -2, -24, 4);
+  ctx.moveTo(-15, -14); ctx.quadraticCurveTo(-10, -6, -14, 0);
+  ctx.stroke();
+
+  // Front paws
+  ctx.fillStyle = cream;
+  ctx.beginPath();
+  ctx.ellipse(25 + legSwing * 0.5, 28, 9, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(30 - legSwing * 0.5, 26, 8, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  const headY = -28;
+  ctx.fillStyle = orange;
+  ctx.beginPath();
+  ctx.arc(22, headY, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ears
+  ctx.fillStyle = orange;
+  // Left ear
+  ctx.beginPath();
+  ctx.moveTo(8, headY - 18);
+  ctx.lineTo(4, headY - 36);
+  ctx.lineTo(20, headY - 24);
+  ctx.closePath();
+  ctx.fill();
+  // Right ear
+  ctx.beginPath();
+  ctx.moveTo(32, headY - 20);
+  ctx.lineTo(36, headY - 38);
+  ctx.lineTo(44, headY - 22);
+  ctx.closePath();
+  ctx.fill();
+  // Inner ears
+  ctx.fillStyle = '#ffb8a8';
+  ctx.beginPath();
+  ctx.moveTo(10, headY - 20);
+  ctx.lineTo(8, headY - 31);
+  ctx.lineTo(17, headY - 23);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(34, headY - 22);
+  ctx.lineTo(36, headY - 33);
+  ctx.lineTo(41, headY - 23);
+  ctx.closePath();
+  ctx.fill();
+
+  // Face stripes (tabby M on forehead)
+  ctx.strokeStyle = stripe;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(14, headY - 14); ctx.lineTo(16, headY - 6);
+  ctx.moveTo(22, headY - 16); ctx.lineTo(22, headY - 7);
+  ctx.moveTo(30, headY - 14); ctx.lineTo(28, headY - 6);
+  ctx.stroke();
+
+  // Cheeks (chubby!)
+  ctx.fillStyle = cream;
+  ctx.beginPath();
+  ctx.ellipse(14, headY + 8, 10, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(32, headY + 8, 10, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  const eyeY = headY - 2;
+  if (c.blinking) {
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(12, eyeY); ctx.lineTo(20, eyeY);
+    ctx.moveTo(28, eyeY); ctx.lineTo(36, eyeY);
+    ctx.stroke();
+  } else if (c.mood === 'ouch') {
+    // X eyes
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(12, eyeY - 4); ctx.lineTo(20, eyeY + 4);
+    ctx.moveTo(20, eyeY - 4); ctx.lineTo(12, eyeY + 4);
+    ctx.moveTo(28, eyeY - 4); ctx.lineTo(36, eyeY + 4);
+    ctx.moveTo(36, eyeY - 4); ctx.lineTo(28, eyeY + 4);
+    ctx.stroke();
+  } else if (c.mood === 'happy') {
+    // Happy closed eyes (^ ^)
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(16, eyeY + 2, 5, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.arc(32, eyeY + 2, 5, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+  } else {
+    // Determined/hunting eyes
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath();
+    ctx.ellipse(16, eyeY, 4, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(32, eyeY, 4, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Eye shine
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(17.5, eyeY - 2, 1.5, 0, Math.PI * 2);
+    ctx.arc(33.5, eyeY - 2, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    // Determined eyebrows
+    ctx.strokeStyle = stripe;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(10, eyeY - 8); ctx.lineTo(20, eyeY - 5);
+    ctx.moveTo(38, eyeY - 8); ctx.lineTo(28, eyeY - 5);
+    ctx.stroke();
+  }
+
+  // Nose
+  ctx.fillStyle = '#ff8a8a';
+  ctx.beginPath();
+  ctx.moveTo(21, headY + 8);
+  ctx.lineTo(27, headY + 8);
+  ctx.lineTo(24, headY + 12);
+  ctx.closePath();
+  ctx.fill();
+
+  // Mouth
+  ctx.strokeStyle = '#1a1a1a';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  if (c.mood === 'happy') {
+    // Big smile
+    ctx.arc(24, headY + 12, 6, 0.1, Math.PI - 0.1);
+  } else if (c.mood === 'ouch') {
+    // Wavy worried mouth
+    ctx.moveTo(18, headY + 16);
+    ctx.quadraticCurveTo(21, headY + 13, 24, headY + 16);
+    ctx.quadraticCurveTo(27, headY + 19, 30, headY + 16);
+  } else {
+    // Determined smirk
+    ctx.moveTo(20, headY + 15);
+    ctx.quadraticCurveTo(24, headY + 17, 29, headY + 14);
+  }
+  ctx.stroke();
+
+  // Whiskers
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(12, headY + 10); ctx.lineTo(-2, headY + 6);
+  ctx.moveTo(12, headY + 13); ctx.lineTo(-2, headY + 14);
+  ctx.moveTo(36, headY + 10); ctx.lineTo(50, headY + 6);
+  ctx.moveTo(36, headY + 13); ctx.lineTo(50, headY + 14);
+  ctx.stroke();
+
+  // Belly flop pose: motion lines
+  if (c.flopping) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-10, -45); ctx.lineTo(-10, -60);
+    ctx.moveTo(5, -45); ctx.lineTo(5, -65);
+    ctx.moveTo(20, -45); ctx.lineTo(20, -60);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  // Hunger/thought bubble occasionally
+  if (state === 'playing' && frame % 600 === 0 && c.mood === 'determined') {
+    const thoughts = ['must... catch... mice...', 'is that a laser pointer?', 'I should fit in that box.', '5 more minutes...',
+      'did I leave the stove on?', 'those mice are mocking me', 'I am speed. I am chonk.'];
+    const thought = thoughts[Math.floor(Math.random() * thoughts.length)];
+    ctx.save();
+    ctx.font = 'italic 14px \'Segoe UI\', sans-serif';
+    const tw = ctx.measureText(thought).width;
+    const bx = c.x + c.w/2 - tw/2 - 12;
+    const by = c.y - 50;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, tw + 24, 26, 12);
+    ctx.fill();
+    // Bubble tail
+    ctx.beginPath();
+    ctx.arc(c.x + c.w/2 - 10, by + 32, 4, 0, Math.PI * 2);
+    ctx.arc(c.x + c.w/2 - 4, by + 40, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#555';
+    ctx.textAlign = 'center';
+    ctx.fillText(thought, c.x + c.w/2, by + 18);
+    ctx.restore();
+  }
+}
+
+// ====== MAIN LOOP ======
+function loop() {
+  update();
+  render();
+  requestAnimationFrame(loop);
+}
+
+// ====== INIT ======
+startBtn.addEventListener('click', startGame);
+generateLevel();
+// Spawn some menu mice for visual appeal
+for (let i = 0; i < 5; i++) {
+  spawnMouse(500 + i * 150, 200 + Math.random() * 200, i === 2);
+}
+loop();
+
+// Test hooks
+window.__chonckChase = {
+  getState: () => ({ state, score, lives, combo, catX: cat.x, catY: cat.y, miceCount: mice.filter(m => m.alive && !m.caught).length }),
+  start: startGame,
+  spawnMouse: (x, y, golden) => spawnMouse(x, y, golden),
+  setCatPos: (x, y) => { cat.x = x; cat.y = y; },
+};
+</script>
+</body>
+</html>
