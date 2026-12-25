@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Chonck — Run-cycle picks</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--m-yellow:#FFD800;--m-amber:#FFAF00;--m-orange:#FF8205;--m-red:#E10500;--ink:#000;--cream:#FFFAEB;--night:#0B0714;--screen:#150C24;}
+*{margin:0;padding:0;box-sizing:border-box;image-rendering:pixelated;}
+body{font-family:'VT323',monospace;background:var(--night);color:var(--cream);min-height:100vh;padding:18px 12px;
+  background-image:radial-gradient(ellipse at 50% -10%,rgba(255,130,5,.2),transparent 60%),linear-gradient(rgba(255,216,0,.05) 2px,transparent 2px),linear-gradient(90deg,rgba(255,216,0,.05) 2px,transparent 2px);
+  background-size:auto,32px 32px,32px 32px;}
+h1{font-family:'Press Start 2P',monospace;font-size:1.1rem;text-align:center;margin-bottom:6px;
+  background:linear-gradient(180deg,var(--m-yellow),var(--m-amber) 30%,var(--m-orange) 55%,var(--m-red));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(3px 3px 0 #000);}
+.sub{text-align:center;font-size:1.15rem;color:var(--m-amber);margin-bottom:16px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;max-width:1000px;margin:0 auto;}
+.card{background:var(--screen);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--m-red),6px 6px 0 4px var(--ink);padding:12px;text-align:center;}
+.card h2{font-family:'Press Start 2P',monospace;font-size:.7rem;color:var(--m-yellow);margin-bottom:4px;text-shadow:2px 2px 0 #000;}
+.card p{font-size:1.05rem;opacity:.85;min-height:2.4em;}
+canvas{background:radial-gradient(ellipse at 50% 80%,#1E1133,#0B0714);border:3px solid var(--ink);width:100%;max-width:260px;height:auto;aspect-ratio:4/3;display:block;margin:8px auto;}
+.pick{margin-top:8px;font-family:'Press Start 2P',monospace;font-size:.55rem;color:var(--m-orange);}
+footer{text-align:center;margin-top:18px;font-size:1.05rem;opacity:.8;}
+</style>
+</head>
+<body>
+<h1>LE CHONCK — RUN CYCLE</h1>
+<p class="sub">pick a motion style</p>
+<div class="grid" id="grid"></div>
+<footer>watch each loop, then tell me which number to use in the game</footer>
+<script>
+(() => {
+'use strict';
+const BASE = [
+".....A...A.......",".....AA.AB.......","....ACCCCCB......","...AACKCKCAB.....","...ACCCKCCCB.....",
+"....RRRRRRR......","...ACCCYCCCB.....","...ACCCCCAAB...B.","...BACCCACCCB...B","...ACAACCCAAAB..B",
+"..BCCCCCCACACB..B","..AAAAACCCCCAB.B.","..BCACCCCAAACB.B.","..ACCCCCCCCCABB..","BBBBBBBBBBBBBB..."
+];
+const PAL = { A:'#FF6529', B:'#FA500F', C:'#FF8204', R:'#E51300', K:'#171722', Y:'#FEC63A' };
+const toGrid=(m)=>m.map(r=>r.split(''));
+const toMap=(g)=>g.map(r=>r.join(''));
+function setP(g,r,c,ch){if(g[r]&&c>=0&&c<g[r].length)g[r][c]=ch;}
+const TAIL=[];for(let r=7;r<=12;r++)TAIL.push([r,15]);TAIL.push([13,14]);
+function makeVariant(feetDC,tailDC,tailDR){
+  const g=toGrid(BASE);
+  if(tailDC||tailDR){for(const[r,c]of TAIL)setP(g,r,c,'.');for(const[r,c]of TAIL)setP(g,r+tailDR,c+tailDC,'B');}
+  if(feetDC){const old=g[14].slice();for(let c=0;c<17;c++)g[14][c]='.';for(let c=0;c<17;c++)if(old[c]!=='.'){const nc=c+feetDC;if(nc>=0&&nc<17)g[14][nc]=old[c];}}
+  return toMap(g);
+}
+// cache rendered canvases per unique map
+const S=4, MW=17*S, MH=15*S;
+const cache={};
+function getCanvas(map){
+  const key=map.join('|');
+  if(cache[key])return cache[key];
+  const cv=document.createElement('canvas');cv.width=MW;cv.height=MH;
+  const c=cv.getContext('2d');
+  for(let y=0;y<map.length;y++)for(let x=0;x<map[y].length;x++){const ch=map[y][x];if(ch==='.')continue;c.fillStyle=PAL[ch];c.fillRect(x*S,y*S,S,S);}
+  cache[key]=cv;return cv;
+}
+function drawCat(ctx,map,cx,groundY,dx,dy,sx,sy,shadow){
+  const cv=getCanvas(map);
+  if(shadow){
+    const lift=Math.max(0,-dy);
+    const sw=MW*0.5*(1-Math.min(0.5,lift/40));
+    ctx.fillStyle='rgba(0,0,0,0.35)';
+    ctx.beginPath();ctx.ellipse(cx,groundY+2,sw,4,0,0,6.283);ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(cx+dx,groundY+dy);
+  ctx.scale(sx,sy);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(cv,-MW/2,-MH);
+  ctx.restore();
+}
+
+const STYLES=[
+  { name:'1 · BOUND', desc:'bouncy hop with squash & stretch', speed:6.5,
+    frame(t){
+      const h=Math.abs(Math.sin(t));           // 0..1 height
+      const dy=-h*22;                           // hop up to 22px
+      const sy=0.80+0.42*h, sx=1.16-0.30*h;     // squash low, stretch high
+      return {map:BASE,dx:0,dy:dy,sx:sx,sy:sy};
+    } },
+  { name:'2 · WADDLE', desc:'chubby side-to-side rock', speed:5.0,
+    frame(t){
+      const s=Math.sin(t);
+      const dx=s*5;
+      const step=Math.round(s);                 // -1,0,1
+      const map=makeVariant(step,-step,0);      // feet + counter tail
+      const sq=Math.abs(s);
+      return {map:map,dx:dx,dy:-Math.abs(s)*3,sx:1+0.05*sq,sy:1-0.04*sq};
+    } },
+  { name:'3 · SCAMPER', desc:'quick paws + wagging tail', speed:14.0,
+    frame(t){
+      const phase=Math.floor(t*2)%2===0;
+      const step=phase?-2:2;
+      const wag=phase?0:-1;
+      const map=makeVariant(step,wag,0);
+      const bob=Math.abs(Math.sin(t*2))*5;
+      const dx=Math.sin(t*3)*1.5;
+      return {map:map,dx:dx,dy:-bob,sx:1,sy:1};
+    } },
+];
+
+const grid=document.getElementById('grid');
+const panels=STYLES.map((st)=>{
+  const card=document.createElement('div');card.className='card';
+  const h=document.createElement('h2');h.textContent=st.name;
+  const p=document.createElement('p');p.textContent=st.desc;
+  const cv=document.createElement('canvas');cv.width=260;cv.height=195;
+  const pick=document.createElement('div');pick.className='pick';pick.textContent='▼ '+st.name.split('·')[0].trim()+' ▼';
+  card.appendChild(h);card.appendChild(p);card.appendChild(cv);card.appendChild(pick);
+  grid.appendChild(card);
+  return {st:st,ctx:cv.getContext('2d'),cv:cv,phase:Math.random()*6.28};
+});
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  for(const pn of panels){
+    pn.phase+=dt*pn.st.speed;
+    const ctx=pn.ctx, W=pn.cv.width, H=pn.cv.height;
+    ctx.clearRect(0,0,W,H);
+    const groundY=H-30, cx=W/2;
+    // ground line
+    ctx.fillStyle='#4A3B63';ctx.fillRect(10,groundY+2,W-20,2);
+    const f=pn.st.frame(pn.phase);
+    drawCat(ctx,f.map,cx,groundY,f.dx,f.dy,f.sx,f.sy,true);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
