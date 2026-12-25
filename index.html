@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Le Chonck — Paris Mouse Run</title>
+<title>Le Chonk — Paris Mouse Run</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -335,7 +335,7 @@ footer a { color: var(--m-orange); }
         <path d="M3.428 13.686h3.429v3.428H3.428zM10.286 13.686h3.429v3.428h-3.429zM17.142 13.686h3.43v3.428h-3.43z" fill="#FA500F"/>
         <path d="M0 17.114h10.286v3.428H0zM13.714 17.114H24v3.428h-10.286z" fill="#E10500"/>
       </svg>
-      <h1>LE CHONCK</h1>
+      <h1>LE CHONK</h1>
     </div>
     <p class="tagline">Paris Mouse Run</p>
   </header>
@@ -372,8 +372,8 @@ footer a { color: var(--m-orange); }
       <div id="overlay">
         <div class="panel" id="panel-menu">
           <span class="badge">A lofi Paris tail</span>
-          <h2>LE CHONCK</h2>
-          <p>Dusk on the streets of Paris. <b>Le Chonck</b>, the fattest cat in the 11th&egrave;me, is on a mission: scoop up every last mouse&hellip; but <b>The Catcatcher</b> is right behind him with a net!</p>
+          <h2>LE CHONK</h2>
+          <p>Dusk on the streets of Paris. <b>Le Chonk</b>, the fattest cat in the 11th&egrave;me, is on a mission: scoop up every last mouse&hellip; but <b>The Catcatcher</b> is right behind him with a net!</p>
           <p>Chain mice to push him back. Dodge the street furniture. Grab powerups. The longer you survive, the faster it gets.</p>
           <div class="controls-grid">
             <div><kbd>SPACE</kbd> / <kbd>&uarr;</kbd> / tap &mdash; jump (again mid-air = double jump!)</div>
@@ -421,7 +421,7 @@ footer a { color: var(--m-orange); }
     </div>
   </main>
 
-  <footer>coded with <img class="chonck" src="big-cat.svg" alt="Le chonck pixel sprite"> <b>Le chonck</b> from <a href="https://mistral.ai">Mistral AI</a></footer>
+  <footer>coded with <img class="chonck" src="big-cat.svg" alt="Le chonk pixel sprite"> <b>Le chonk</b> from <a href="https://mistral.ai">Mistral AI</a></footer>
 </div>
 
 <script>
@@ -429,7 +429,7 @@ footer a { color: var(--m-orange); }
 'use strict';
 
 /* ============================================================
-   LE CHONCK — PARIS MOUSE RUN
+   LE CHONK — PARIS MOUSE RUN
    A lofi pixel platformer. Single file, no dependencies.
    ============================================================ */
 
@@ -758,7 +758,7 @@ function newGame() {
     cat: { x: CAT_START_X, speed: 0 },
     obstacles: [], mice: [], powerups: [], particles: [], floaters: [],
     spawnIn: 240, powerIn: 9, graceT: 2.6,
-    shake: 0, flash: 0, slowmo: 0,
+    shake: 0, flash: 0, slowmo: 0, captureT: 0, netLanded: false,
     layers: {
       far: { factor: 0.12, offset: 0, items: [], nextX: -40 },
       mid: { factor: 0.32, offset: 0, items: [], nextX: -40 },
@@ -1288,6 +1288,13 @@ function drawCatSprite(g) {
     }
   }
 
+  if (g.captureT > 0.5) {
+    const struggle = Math.min(1, (g.captureT - 0.5) / 0.3);
+    swayX += Math.round(Math.sin(g.captureT * 42) * 3 * struggle);
+    sqX *= 1 + 0.12 * struggle;
+    sqY *= 1 - 0.15 * struggle;
+  }
+
   const feetY = Math.round(p.y) + Math.round(liftY);
   sqX *= 1 + p.squash * 0.4;
   sqY *= 1 - p.squash * 0.4;
@@ -1519,6 +1526,44 @@ function drawPowerup(pu, g) {
   }
 }
 
+function drawCapture(g) {
+  const t = g.captureT;
+  const p = g.player;
+  const drop = Math.min(1, Math.max(0, (t - 0.25) / 0.45));
+  const wiggle = t > 0.5 ? Math.round(Math.sin(t * 42) * 3) : 0;
+  const cx = PLAYER_X + wiggle;
+  const netY = p.y - 70 + drop * 54;
+  ctx.strokeStyle = '#8A6A3E';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(g.cat.x + 38, GROUND_Y - 36);
+  ctx.lineTo(cx, netY - 14);
+  ctx.stroke();
+  ctx.strokeStyle = COL.cream;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(cx, netY, 20, 15, 0, 0, 6.283); ctx.stroke();
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = -2; i <= 2; i++) {
+    ctx.moveTo(cx + i * 7, netY - 13); ctx.lineTo(cx + i * 7, netY + 13);
+    ctx.moveTo(cx - 18, netY + i * 5); ctx.lineTo(cx + 18, netY + i * 5);
+  }
+  ctx.stroke();
+  if (t > 0.55) {
+    ctx.font = '10px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.fillText('GOTCHA!', W / 2 + 2, 62);
+    ctx.fillStyle = COL.red;
+    ctx.fillText('GOTCHA!', W / 2, 60);
+    ctx.textAlign = 'left';
+    for (let i = 0; i < 3; i++) {
+      const a = t * 5 + i * 2.094;
+      R(COL.yellow, PLAYER_X + Math.cos(a) * 12 - 1, p.y - 42 + Math.sin(a) * 4, 3, 3);
+    }
+  }
+}
+
 function drawCatcatcher(g) {
   const cat = g.cat;
   if (cat.x < -46) return;
@@ -1597,18 +1642,20 @@ function drawCatcatcher(g) {
   const armExt = Math.round(thrust * 4);
   R(coat, x + 26, ay, 10 + armExt, 5);
   R(skin, x + 34 + armExt, ay, 4, 5);
-  const tilt = Math.round(Math.sin(g.t * 7) * 2 - thrust * 5);
-  const px0 = x + 36 + armExt;
-  R('#8A6A3E', px0, ay - 4, Math.ceil(reach / 2), 3);
-  R('#8A6A3E', px0 + Math.ceil(reach / 2), ay - 4 + tilt, Math.floor(reach / 2), 3);
-  const nx = px0 + reach, ny = ay - 4 + tilt;
-  ctx.strokeStyle = COL.cream;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.ellipse(nx + 4, ny + 8, 7, 9, 0.35 + Math.sin(g.t * 9) * 0.12, 0, 6.283); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(nx - 1, ny + 2); ctx.lineTo(nx + 9, ny + 14);
-  ctx.moveTo(nx + 2, ny); ctx.lineTo(nx + 11, ny + 11);
-  ctx.stroke();
+  if (state !== 'caught') {
+    const tilt = Math.round(Math.sin(g.t * 7) * 2 - thrust * 5);
+    const px0 = x + 36 + armExt;
+    R('#8A6A3E', px0, ay - 4, Math.ceil(reach / 2), 3);
+    R('#8A6A3E', px0 + Math.ceil(reach / 2), ay - 4 + tilt, Math.floor(reach / 2), 3);
+    const nx = px0 + reach, ny = ay - 4 + tilt;
+    ctx.strokeStyle = COL.cream;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(nx + 4, ny + 8, 7, 9, 0.35 + Math.sin(g.t * 9) * 0.12, 0, 6.283); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(nx - 1, ny + 2); ctx.lineTo(nx + 9, ny + 14);
+    ctx.moveTo(nx + 2, ny); ctx.lineTo(nx + 11, ny + 11);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -1646,6 +1693,7 @@ function draw() {
     for (const pu of g.powerups) drawPowerup(pu, g);
     drawCatcatcher(g);
     drawCatSprite(g);
+    if (state === 'caught') drawCapture(g);
     drawEffects(g);
     // slow-mo tint
     if (g.slowmo > 0) {
@@ -1785,16 +1833,46 @@ function startGame() {
 }
 
 function gameOver(reason) {
-  state = 'gameover';
+  state = 'caught';
   game.overReason = reason;
+  game.captureT = 0;
+  game.netLanded = false;
+  game.shake = 0.5;
+  const p = game.player;
+  p.stumble = 0; p.invuln = 0; p.baguette = 0; p.shield = 0;
   Audio.sfx('caught');
+}
+
+function updateCapture(dt) {
+  const g = game;
+  g.captureT += dt;
+  g.t += dt;
+  if (g.shake > 0) g.shake -= dt;
+  g.cat.x = Math.min(CAT_CAUGHT_X + 26, g.cat.x + 70 * dt);
+  const p = g.player;
+  if (g.captureT < 0.5) {
+    p.y = GROUND_Y - Math.sin((g.captureT / 0.5) * Math.PI) * 26;
+    p.onGround = false;
+  } else {
+    p.y = GROUND_Y; p.vy = 0; p.onGround = true;
+  }
+  if (!g.netLanded && g.captureT >= 0.7) {
+    g.netLanded = true;
+    g.shake = 0.3;
+    Audio.sfx('hit');
+  }
+  if (g.captureT >= 1.9) finishGameOver();
+}
+
+function finishGameOver() {
+  state = 'gameover';
   const finalScore = Math.floor(game.score);
   const isBest = finalScore > best;
   if (isBest) {
     best = finalScore;
     try { localStorage.setItem('chonck_best', String(best)); } catch (e) {}
   }
-  $('over-reason').textContent = reason;
+  $('over-reason').textContent = game.overReason;
   $('final-score').textContent = finalScore;
   $('final-mice').textContent = game.mouseCount;
   $('final-dist').textContent = Math.floor(game.distance / 10) + 'm';
@@ -1855,6 +1933,8 @@ function frame(t) {
   if (state === 'playing' && game) {
     update(dtReal);
     updateHUD(dtReal);
+  } else if (state === 'caught' && game) {
+    updateCapture(dtReal);
   }
   draw();
   requestAnimationFrame(frame);

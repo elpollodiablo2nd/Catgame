@@ -1,6 +1,6 @@
-# Le Chonck — Paris Mouse Run
+# Le Chonk — Paris Mouse Run
 
-A lofi-themed pixel platformer starring **Le Chonck**, the fat cat from Mistral AI.
+A lofi-themed pixel platformer starring **Le Chonk**, the fat cat from Mistral AI.
 Dusk on the streets of Paris: scoop up mice, jump over street furniture, grab
 powerups — and whatever you do, don't let **The Catcatcher** catch you.
 
@@ -40,7 +40,8 @@ is shown. The page prevents scroll/zoom and respects phone safe-areas.
 - **The Catcatcher** never stops coming. His speed ramps up over time, and the
   whole game speeds up too. Keep collecting mice to buy yourself room.
 - The **danger meter** (bottom right) shows how close he is. When it fills up…
-  it's over.
+  he nets you: a short capture animation plays (startled hop, net drop,
+  struggling, dizzy stars), then the score panel.
 
 ## Powerups
 
@@ -68,11 +69,11 @@ is shown. The page prevents scroll/zoom and respects phone safe-areas.
   screen (largest 16:9 fit, safe-area aware, no page chrome); **tap anywhere
   to jump / double jump** and pause with the small ❚❚ button in the HUD.
   Menus open full-screen and the HUD stacks vertically on narrow screens.
-- `chonck.svg` — the original official Le Chonck sprite (kept for reference).
+- `chonck.svg` — the original official Le Chonk sprite (kept for reference).
 
 Test hooks are exposed on `window.__chonck` (state snapshots, spawning,
 jump/pause controls) for automated playtesting.
 
 ---
 
-coded with Le chonck from [Mistral AI](https://mistral.ai)
+coded with Le chonk from [Mistral AI](https://mistral.ai)
