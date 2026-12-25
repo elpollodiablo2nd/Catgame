@@ -22,10 +22,14 @@ python3 -m http.server 8000
 
 | Input | Action |
 |---|---|
-| `SPACE` / `↑` / `W` / tap | Jump — press again mid-air to double jump |
-| `P` / `ESC` | Pause |
+| `SPACE` / `↑` / `W` / tap / **JUMP** button | Jump — press again mid-air to double jump |
+| `P` / `ESC` / **❚❚** button | Pause |
 | `M` | Mute / unmute |
 | `ENTER` | Start / restart |
+
+On touch devices, on-screen **JUMP** and **❚❚** buttons appear below the game,
+tapping the playfield also jumps, and a portrait "rotate for a bigger view" hint
+is shown. The page prevents scroll/zoom and respects phone safe-areas.
 
 ## How to play
 
@@ -50,11 +54,14 @@ python3 -m http.server 8000
 ## Development
 
 - `index.html` — the entire game (styles, engine, audio, sprites).
-- `big-cat.svg` — the cat sprite (player + footer credit). It is embedded in
-  the engine as a pixel-map (`CAT_MAP`, 17×15 grid) and pre-rendered to an
-  offscreen canvas at an integer scale (`CAT_SCALE`) so the in-game cat is
-  pixel-identical and crisp. Edit `CAT_MAP`/`CAT_PAL`/`CAT_SCALE` to change or
-  resize the cat.
+- `big-cat.svg` — the cat sprite (player + footer credit), mirrored so the tail
+  trails behind. It is embedded in the engine as a pixel-map (`CAT_MAP`, 17×15
+  grid) and pre-rendered to offscreen canvases at an integer scale (`CAT_SCALE`)
+  for crisp pixels. `makeVariant()` builds feet/tail poses and `drawCatSprite()`
+  drives a side-to-side **waddle** run-cycle plus a stretched jump pose. Edit
+  `CAT_MAP`/`CAT_PAL`/`CAT_SCALE` to change or resize the cat.
+- Mobile: touch **JUMP**/**❚❚** buttons, tap-to-jump, no page scroll/zoom,
+  safe-area padding, and a portrait rotate hint.
 - `chonck.svg` — the original official Le Chonck sprite (kept for reference).
 
 Test hooks are exposed on `window.__chonck` (state snapshots, spawning,
