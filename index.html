@@ -228,7 +228,7 @@ kbd {
 }
 .powerup-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 10px 0 14px; }
 .powerup-legend div { font-size: 1rem; border: 3px solid var(--ink); padding: 6px 4px; background: #fff; line-height: 1.15; }
-.powerup-legend .pu-icon { font-size: 1.5rem; display: block; }
+.powerup-legend .pu-icon { display: block; width: 40px; height: 40px; margin: 0 auto 4px; image-rendering: pixelated; }
 .powerup-legend b { font-size: 0.95rem; }
 button {
     font-family: 'Press Start 2P', monospace;
@@ -380,10 +380,10 @@ footer a { color: var(--m-orange); }
             <div><kbd>P</kbd> pause &nbsp; <kbd>M</kbd> mute &nbsp; <kbd>ENTER</kbd> start</div>
           </div>
           <div class="powerup-legend">
-            <div><span class="pu-icon">&#129382;</span><b>Baguette</b><br>invincible dash</div>
-            <div><span class="pu-icon">&#129534;</span><b>Yarn</b><br>repel + slow-mo</div>
-            <div><span class="pu-icon">&#129371;</span><b>Milk</b><br>shield a hit</div>
-            <div><span class="pu-icon">&#129472;</span><b>Cheese</b><br>bonus points</div>
+            <div><canvas class="pu-icon" data-pu="baguette" width="40" height="40"></canvas><b>Baguette</b><br>invincible dash</div>
+            <div><canvas class="pu-icon" data-pu="yarn" width="40" height="40"></canvas><b>Yarn</b><br>repel + slow-mo</div>
+            <div><canvas class="pu-icon" data-pu="milk" width="40" height="40"></canvas><b>Milk</b><br>shield a hit</div>
+            <div><canvas class="pu-icon" data-pu="cheese" width="40" height="40"></canvas><b>Cheese</b><br>bonus points</div>
           </div>
           <button class="btn-big" id="btn-start">START</button>
           <p style="margin-top:10px;">Best: <b id="menu-best">0</b></p>
@@ -485,21 +485,21 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
-function R(color, x, y, w, h) {
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+function R(color, x, y, w, h, target = ctx) {
+  target.fillStyle = color;
+  target.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
-function drawMap(map, pal, ox, oy, scale = 1, flip = false) {
+function drawMap(map, pal, ox, oy, scale = 1, flip = false, target = ctx) {
   for (let y = 0; y < map.length; y++) {
     const row = map[y];
     for (let x = 0; x < row.length; x++) {
       const ch = row[x];
       if (ch === '.') continue;
-      const c = pal[ch];
-      if (!c) continue;
-      ctx.fillStyle = c;
+      const col = pal[ch];
+      if (!col) continue;
+      target.fillStyle = col;
       const dx = flip ? (row.length - 1 - x) : x;
-      ctx.fillRect(Math.round(ox + dx * scale), Math.round(oy + y * scale), scale, scale);
+      target.fillRect(Math.round(ox + dx * scale), Math.round(oy + y * scale), scale, scale);
     }
   }
 }
@@ -1134,7 +1134,7 @@ function drawFarLayer(g) {
   const layer = g.layers.far;
   const off = layer.offset;
   // Eiffel tower (recycles)
-  const eiffelSpan = 1500;
+  const eiffelSpan = 1100;
   const ex0 = g.eiffelAt - off;
   for (let k = -1; k <= 1; k++) {
     const ex = ex0 + k * eiffelSpan;
@@ -1162,7 +1162,7 @@ function drawFarLayer(g) {
 }
 
 function drawEiffel(x, baseY) {
-  const c = '#241539';
+  const c = '#4A3370';
   const h = 108;
   // legs (curved silhouette approximated with stepped rects)
   ctx.fillStyle = c;
@@ -1182,6 +1182,12 @@ function drawEiffel(x, baseY) {
   // top + antenna
     R(c, x - 2, baseY - h, 4, h * 0.22);
     R(c, x - 1, baseY - h - 8, 2, 8);
+  // twinkling lights on the decks
+    const lights = [[-12, 0.28], [8, 0.28], [-5, 0.55], [4, 0.55], [-2, 0.8], [2, 0.8]];
+    const now = performance.now() / 400;
+    for (let i = 0; i < lights.length; i++) {
+      if (Math.sin(now + i * 2.1) > 0) R('#FFD800', x + lights[i][0], baseY - h * lights[i][1] - 2, 2, 2);
+    }
   // blinking beacon
     const on = Math.sin(performance.now() / 300) > 0;
     if (on) R(COL.red, x - 1, baseY - h - 10, 3, 3);
@@ -1365,20 +1371,20 @@ function drawObstacle(o) {
   const { x, y, w, h } = o;
   switch (o.type) {
     case 'trashcan': {
-      R('#3E5C4B', x + 1, y + 4, w - 2, h - 4);
-      R('#4E7260', x + 1, y + 4, 4, h - 4);
-      R('#2A4034', x, y, w, 5); // lid
-      R('#2A4034', x + w / 2 - 3, y - 2, 6, 3); // handle
-      R('#2A4034', x + 4, y + 10, w - 8, 2);
-      R('#2A4034', x + 4, y + 17, w - 8, 2);
+      R('#4E7260', x + 1, y + 4, w - 2, h - 4);
+      R('#6A9A80', x + 1, y + 4, 4, h - 4);
+      R('#3A5A48', x, y, w, 5); // lid
+      R('#3A5A48', x + w / 2 - 3, y - 2, 6, 3); // handle
+      R('#3A5A48', x + 4, y + 10, w - 8, 2);
+      R('#3A5A48', x + 4, y + 17, w - 8, 2);
       break;
     }
     case 'bench': {
-      R('#1E4D2E', x, y, w, 5); // backrest
-      R('#2A6A40', x, y + 6, w, 4); // seat
-      R('#14101F', x + 3, y + 10, 4, h - 10);
-      R('#14101F', x + w - 7, y + 10, 4, h - 10);
-      R('#1E4D2E', x, y - 4, w, 4);
+      R('#2E6B45', x, y, w, 5); // backrest
+      R('#3F8A5A', x, y + 6, w, 4); // seat
+      R('#6E5F8C', x + 3, y + 10, 4, h - 10);
+      R('#6E5F8C', x + w - 7, y + 10, 4, h - 10);
+      R('#2E6B45', x, y - 4, w, 4);
       break;
     }
     case 'hydrant': {
@@ -1394,34 +1400,34 @@ function drawObstacle(o) {
       R('#5E8580', x + 4, y + 4, 3, 12);
       R('#5E8580', x + w - 8, y + 2, 3, 14);
       // wheels
-      ctx.strokeStyle = '#14101F'; ctx.lineWidth = 2;
+      ctx.strokeStyle = '#6E5F8C'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x + 6, y + h - 4, 5, 0, 6.283); ctx.stroke();
       ctx.beginPath(); ctx.arc(x + w - 6, y + h - 4, 5, 0, 6.283); ctx.stroke();
-      R('#14101F', x + w - 12, y, 8, 3); // handlebar
-      R('#3E5C4B', x + 2, y + 2, 7, 4); // basket
+      R('#6E5F8C', x + w - 12, y, 8, 3); // handlebar
+      R('#4E7260', x + 2, y + 2, 7, 4); // basket
       break;
     }
     case 'cafe': {
       // table
       R('#D8CFE8', x + 2, y + 6, 16, 3);
-      R('#14101F', x + 9, y + 9, 3, h - 9);
-      R('#14101F', x + 4, y + h - 2, 13, 2);
+      R('#6E5F8C', x + 9, y + 9, 3, h - 9);
+      R('#6E5F8C', x + 4, y + h - 2, 13, 2);
       // chair
       R('#C23B3B', x + 20, y + 8, 8, 3);
       R('#C23B3B', x + 25, y - 2, 3, 12);
-      R('#14101F', x + 21, y + 11, 2, h - 11);
-      R('#14101F', x + 26, y + 11, 2, h - 11);
+      R('#6E5F8C', x + 21, y + 11, 2, h - 11);
+      R('#6E5F8C', x + 26, y + 11, 2, h - 11);
       // espresso cup
       R(COL.cream, x + 6, y + 2, 5, 4);
       R('#6B4A2E', x + 7, y + 2, 3, 1);
       break;
     }
     case 'bags': {
-      R('#1B1526', x + 2, y + 5, 12, h - 5);
-      R('#241B35', x + 12, y + 2, 12, h - 2);
-      R('#1B1526', x + 8, y, 8, 6);
-      R('#3A2E4E', x + 14, y + 4, 4, 3); // tie
-      R('#3A2E4E', x + 4, y + 7, 3, 2);
+      R('#64537F', x + 2, y + 5, 12, h - 5);
+      R('#6E5F8C', x + 12, y + 2, 12, h - 2);
+      R('#64537F', x + 8, y, 8, 6);
+      R('#9A8FB8', x + 14, y + 4, 4, 3); // tie
+      R('#9A8FB8', x + 4, y + 7, 3, 2);
       break;
     }
   }
@@ -1464,6 +1470,35 @@ const YARN_MAP = [
 ];
 const YARN_PAL = { B: '#FF9BD2', L: '#FFC4E4', D: '#E86AAE' };
 
+function drawPowerupSprite(target, type, x, y) {
+  switch (type) {
+    case 'baguette': {
+      drawMap(BAGUETTE_MAP, BAGUETTE_PAL, x - 2, y + 2, 1, false, target);
+      break;
+    }
+    case 'yarn': {
+      drawMap(YARN_MAP, YARN_PAL, x - 1, y - 1, 1, false, target);
+      break;
+    }
+    case 'milk': {
+      R(COL.cream, x + 3, y + 4, 10, 13, target);
+      R('#D8CFE8', x + 3, y + 4, 3, 13, target);
+      R('#5E8BD8', x + 3, y, 10, 4, target);
+      R(COL.amber, x + 5, y + 8, 6, 4, target);
+      break;
+    }
+    case 'cheese': {
+      R(COL.yellow, x + 1, y + 6, 15, 8, target);
+      R(COL.amber, x + 1, y + 12, 15, 2, target);
+      R(COL.yellow, x + 4, y + 2, 9, 4, target);
+      R('#E8B400', x + 4, y + 8, 3, 3, target);
+      R('#E8B400', x + 10, y + 10, 3, 2, target);
+      R('#E8B400', x + 8, y + 4, 2, 2, target);
+      break;
+    }
+  }
+}
+
 function drawPowerup(pu, g) {
   const y = pu.y + Math.sin(pu.bob) * 3;
   const x = pu.x;
@@ -1474,32 +1509,8 @@ function drawPowerup(pu, g) {
   ctx.fillStyle = gr;
   ctx.fillRect(x - 12, y - 12, 40, 40);
 
-  switch (pu.type) {
-    case 'baguette': {
-      drawMap(BAGUETTE_MAP, BAGUETTE_PAL, x - 2, y + 2);
-      break;
-    }
-    case 'yarn': {
-      drawMap(YARN_MAP, YARN_PAL, x - 1, y - 1);
-      break;
-    }
-    case 'milk': {
-      R(COL.cream, x + 3, y + 4, 10, 13);
-      R('#D8CFE8', x + 3, y + 4, 3, 13);
-      R('#5E8BD8', x + 3, y, 10, 4); // cap
-      R(COL.amber, x + 5, y + 8, 6, 4); // label
-      break;
-    }
-    case 'cheese': {
-      R(COL.yellow, x + 1, y + 6, 15, 8);
-      R(COL.amber, x + 1, y + 12, 15, 2);
-      R(COL.yellow, x + 4, y + 2, 9, 4);
-      R('#E8B400', x + 4, y + 8, 3, 3); // holes
-      R('#E8B400', x + 10, y + 10, 3, 2);
-      R('#E8B400', x + 8, y + 4, 2, 2);
-      break;
-    }
-  }
+  drawPowerupSprite(ctx, pu.type, x, y);
+
   // sparkle
   const sp = Math.sin(g.t * 5 + pu.bob) > 0.6;
   if (sp) {
@@ -1850,6 +1861,14 @@ function frame(t) {
 }
 
 // init
+if (document.querySelectorAll) {
+  document.querySelectorAll('canvas.pu-icon').forEach((cv) => {
+    const c = cv.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    c.scale(2, 2);
+    drawPowerupSprite(c, cv.dataset.pu, 2, 2);
+  });
+}
 $('menu-best').textContent = best;
 showPanel('menu');
 requestAnimationFrame(frame);
