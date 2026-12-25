@@ -323,7 +323,7 @@ footer a { color: var(--m-orange); }
             <div class="danger-label"><span class="danger-word">&#9760; Catcatcher</span><span id="danger-pct">CALM</span></div>
             <div class="danger-bar" id="danger-bar">
               <div class="danger-fill" id="danger-fill"></div>
-              <div class="danger-cat" id="danger-cat" style="left:0%;&#35;">&#128062;</div>
+              <div class="danger-cat" id="danger-cat" style="left:0%;">&#128062;</div>
             </div>
           </div>
         </div>
@@ -470,13 +470,18 @@ function drawMap(map, pal, ox, oy, scale = 1, flip = false) {
 }
 
 // Tail cells (mirrored sprite: tail trails on the left) used for wag variants
-const CAT_TAIL = [[7,1],[8,1],[9,1],[10,1],[11,1],[12,1],[13,2]];
+const CAT_TAIL = [[7,1],[8,0],[9,0],[10,0],[11,1],[12,1],[13,2]];
 function makeVariant(feetDC, tailDC, tailDR) {
   const g = CAT_MAP.map((r) => r.split(''));
   const setP = (r, c, ch) => { if (g[r] && c >= 0 && c < g[r].length) g[r][c] = ch; };
   if (tailDC || tailDR) {
-    for (const [r, c] of CAT_TAIL) setP(r, c, '.');
-    for (const [r, c] of CAT_TAIL) setP(r + tailDR, c + tailDC, 'B');
+    const moves = [];
+    for (const [r, c] of CAT_TAIL) {
+      const nr = r + tailDR, nc = c + tailDC;
+      if (g[nr] && nc >= 0 && nc < g[r].length) moves.push([r, c, nr, nc]);
+    }
+    for (const [r, c] of moves) setP(r, c, '.');
+    for (const [, , nr, nc] of moves) setP(nr, nc, 'B');
   }
   if (feetDC) {
     const fr = CAT_ROWS - 1, old = g[fr].slice();
@@ -676,6 +681,7 @@ const Input = { jumpQueued: false };
 function queueJump() { Input.jumpQueued = true; }
 
 window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
   if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
     e.preventDefault();
     if (state === 'playing') queueJump();
@@ -692,7 +698,6 @@ window.addEventListener('keydown', (e) => {
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (state === 'playing') queueJump();
-  else if (state === 'menu' || state === 'gameover') startGame();
 });
 
 // ---------- Game state ----------
@@ -785,11 +790,15 @@ function spawnPattern(g) {
     }
     g.spawnIn = g.speed * (0.95 + Math.random() * 0.55);
   } else if (r < 0.93) {
-    // double obstacle
-    const t1 = pickObstacle(true);
-    g.obstacles.push(makeObstacle(t1, spawnX));
-    g.obstacles.push(makeObstacle(pickObstacle(true), spawnX + 52 + Math.random() * 22));
-    g.spawnIn = g.speed * (1.15 + Math.random() * 0.5);
+    if (g.speed >= 170) {
+      const t1 = pickObstacle(true);
+      g.obstacles.push(makeObstacle(t1, spawnX));
+      g.obstacles.push(makeObstacle(pickObstacle(true), spawnX + 52 + Math.random() * 22));
+      g.spawnIn = g.speed * (1.15 + Math.random() * 0.5);
+    } else {
+      g.obstacles.push(makeObstacle(pickObstacle(), spawnX));
+      g.spawnIn = g.speed * (0.95 + Math.random() * 0.55);
+    }
   } else {
     // breather: single mouse
     g.mice.push({ x: spawnX, y: GROUND_Y - 12, golden: false, bob: 0, got: false });
@@ -908,7 +917,7 @@ function collectPowerup(g, pu) {
       p.baguette = 4.5;
       break;
     case 'yarn':
-      g.cat.x = Math.max(CAT_MIN_X, g.cat.x - 105);
+      g.cat.x = Math.max(CAT_MIN_X, g.cat.x - 55);
       g.slowmo = 2.5;
       break;
     case 'milk':
@@ -926,7 +935,7 @@ function update(dtReal) {
   const g = game;
   // slow-mo scaling
   let ts = 1;
-  if (g.slowmo > 0) { g.slowmo -= dtReal; ts = 0.55; }
+  if (g.slowmo > 0) { g.slowmo = Math.max(0, g.slowmo - dtReal); ts = 0.55; }
   const dt = dtReal * ts;
   g.t += dt;
   g.timeScale = ts;
@@ -940,11 +949,11 @@ function update(dtReal) {
   const p = g.player;
 
   // timers
-  if (p.stumble > 0) p.stumble -= dt;
-  if (p.invuln > 0) p.invuln -= dt;
+  if (p.stumble > 0) p.stumble = Math.max(0, p.stumble - dt);
+  if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
   if (p.baguette > 0) {
-    p.baguette -= dt;
-    g.cat.x = Math.max(CAT_MIN_X, g.cat.x - 22 * dt);
+    p.baguette = Math.max(0, p.baguette - dt);
+    g.cat.x = Math.max(CAT_MIN_X, g.cat.x - 28 * dt);
     if (Math.random() < 0.4) burst(g, PLAYER_X - 14, p.y - 10 - Math.random() * 20, COL.amber, 1, 20, 60);
   }
   if (g.shake > 0) g.shake -= dtReal;
@@ -980,13 +989,9 @@ function update(dtReal) {
   if (g.graceT > 0) {
     g.graceT -= dt;
   } else {
-    const target = Math.min(13, 3.5 + g.t * 0.20);
+    const target = Math.min(15, 5 + g.t * 0.22);
     cat.speed += (target - cat.speed) * Math.min(1, dt * 0.8);
     cat.x += cat.speed * dt;
-  }
-  if (cat.x >= CAT_CAUGHT_X) {
-    gameOver('The Catcatcher got him!');
-    return;
   }
 
   // spawning
@@ -1014,6 +1019,11 @@ function update(dtReal) {
   }
   for (const pu of g.powerups) {
     if (!pu.got && aabb(pb, { x: pu.x - 4, y: pu.y - 4, w: 24, h: 24 })) collectPowerup(g, pu);
+  }
+
+  if (cat.x >= CAT_CAUGHT_X) {
+    gameOver('The Catcatcher got him!');
+    return;
   }
 
   // particles & floaters
@@ -1238,6 +1248,8 @@ function drawCatSprite(g) {
   }
 
   const feetY = Math.round(p.y) + Math.round(liftY);
+  sqX *= 1 + p.squash * 0.4;
+  sqY *= 1 - p.squash * 0.4;
   const destW = Math.round(CAT_W_PX * sqX);
   const destH = Math.round(CAT_H_PX * sqY);
   const drawX = Math.round(PLAYER_X + swayX - destW / 2);
@@ -1380,6 +1392,43 @@ function drawObstacle(o) {
   }
 }
 
+const BAGUETTE_MAP = [
+  "....................",
+  "................LC..",
+  ".............LLCCC..",
+  "...........LLKCCCC..",
+  "........LKCCCKCCCC..",
+  ".....KLCCKCCKCCCCC..",
+  "...LLKCCKCCCCCCCCC..",
+  "..LLKCCCCCCCCCCCCC..",
+  ".LLCCCCCCCCCCCCCC...",
+  ".LLCCCCCCCCCCCC.....",
+  "..LLCCCCCCCCCC......",
+  "....LLCCCCCC........"
+];
+const BAGUETTE_PAL = { C: '#C98A3D', L: '#E8B45A', K: '#8A5A22' };
+const YARN_MAP = [
+  "..................",
+  "..................",
+  "..................",
+  "......LLLLB.......",
+  ".....LLLLBBB......",
+  "....LLLDBBBDB.....",
+  "...LLLDBBBDBBB....",
+  "...LLDBBBDBBBD....",
+  "...LLBBBDBBBDB....",
+  "...LBBBDBBBDBB....",
+  "...BBBDBBBDBBBD...",
+  "....BDBBBDBBB.DD..",
+  ".....BBBDBBB...D..",
+  "......BDBBB...DD..",
+  "..............D...",
+  "..............D...",
+  "..................",
+  ".................."
+];
+const YARN_PAL = { B: '#FF9BD2', L: '#FFC4E4', D: '#E86AAE' };
+
 function drawPowerup(pu, g) {
   const y = pu.y + Math.sin(pu.bob) * 3;
   const x = pu.x;
@@ -1392,24 +1441,11 @@ function drawPowerup(pu, g) {
 
   switch (pu.type) {
     case 'baguette': {
-      ctx.save();
-      ctx.translate(x + 8, y + 8);
-      ctx.rotate(-0.5);
-      R('#C98A3D', -11, -3, 22, 7);
-      R('#E8B45A', -11, -3, 22, 3);
-      R('#8A5A22', -6, -3, 2, 7);
-      R('#8A5A22', 0, -3, 2, 7);
-      R('#8A5A22', 6, -3, 2, 7);
-      ctx.restore();
+      drawMap(BAGUETTE_MAP, BAGUETTE_PAL, x - 2, y + 2);
       break;
     }
     case 'yarn': {
-      R('#FF9BD2', x + 2, y + 2, 12, 12);
-      R('#FFC4E4', x + 4, y + 3, 8, 3);
-      R('#E86AAE', x + 3, y + 7, 10, 2);
-      R('#E86AAE', x + 5, y + 11, 7, 2);
-      R('#FF9BD2', x + 13, y + 12, 5, 2); // loose strand
-      R('#FF9BD2', x + 16, y + 14, 3, 2);
+      drawMap(YARN_MAP, YARN_PAL, x - 1, y - 1);
       break;
     }
     case 'milk': {
@@ -1541,12 +1577,14 @@ function draw() {
     }
     // start hint
     if (g.hintT > 0 && state === 'playing') {
+      const hintText = isTouch ? 'TAP = JUMP!' : 'SPACE = JUMP!';
+      const hintX = W / 2 - hintText.length * 4;
       ctx.globalAlpha = Math.min(1, g.hintT);
       ctx.font = '8px "Press Start 2P", monospace';
       ctx.fillStyle = '#000';
-      ctx.fillText('SPACE = JUMP!', W / 2 - 47, 84);
+      ctx.fillText(hintText, hintX + 1, 84);
       ctx.fillStyle = COL.yellow;
-      ctx.fillText('SPACE = JUMP!', W / 2 - 48, 83);
+      ctx.fillText(hintText, hintX, 83);
       ctx.globalAlpha = 1;
     }
   } else {
@@ -1701,7 +1739,7 @@ function quitToMenu() {
 }
 
 function toggleMute() {
-  Audio.unlock();
+  if (state !== 'paused') Audio.unlock();
   Audio.setMuted(!Audio.isMuted());
   hud.mute.textContent = Audio.isMuted() ? 'SND OFF' : 'SND ON';
 }
@@ -1713,6 +1751,9 @@ $('btn-resume').addEventListener('click', togglePause);
 $('btn-quit').addEventListener('click', quitToMenu);
 $('btn-menu').addEventListener('click', quitToMenu);
 hud.mute.addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
+overlay.addEventListener('pointerdown', (e) => {
+  if (e.target === overlay && (state === 'menu' || state === 'gameover')) startGame();
+});
 
 // ----- Mobile touch controls -----
 const btnJump = $('btn-jump');

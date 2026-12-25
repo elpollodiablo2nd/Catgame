@@ -54,6 +54,9 @@ is shown. The page prevents scroll/zoom and respects phone safe-areas.
 ## Development
 
 - `index.html` — the entire game (styles, engine, audio, sprites).
+- Powerup sprites are pixel maps too: `BAGUETTE_MAP`/`BAGUETTE_PAL` and
+  `YARN_MAP`/`YARN_PAL` in `index.html`, rendered crisply with `drawMap()` —
+  edit the maps to redraw them (they are centered on the 24×24 pickup box).
 - `big-cat.svg` — the cat sprite (player + footer credit), mirrored so the tail
   trails behind. It is embedded in the engine as a pixel-map (`CAT_MAP`, 17×15
   grid) and pre-rendered to offscreen canvases at an integer scale (`CAT_SCALE`)
