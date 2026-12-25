@@ -63,10 +63,12 @@ is shown. The page prevents scroll/zoom and respects phone safe-areas.
   for crisp pixels. `makeVariant()` builds feet/tail poses and `drawCatSprite()`
   drives a side-to-side **waddle** run-cycle plus a stretched jump pose. Edit
   `CAT_MAP`/`CAT_PAL`/`CAT_SCALE` to change or resize the cat.
-- Mobile: touch **JUMP**/**❚❚** buttons, tap-to-jump, no page scroll/zoom,
-  safe-area padding, and a portrait rotate hint. On small screens the menus
-  open full-screen instead of inside the game frame, the HUD stacks vertically,
-  and in landscape the header/footer hide so the game fits the screen height.
+- Mobile: landscape is required — in portrait on touch devices a full-screen
+  rotate gate blocks play (rotating mid-run auto-pauses the game). Touch
+  **JUMP**/**❚❚** buttons, tap-to-jump, no page scroll/zoom, safe-area padding.
+  On small screens the menus open full-screen instead of inside the game frame,
+  the HUD stacks vertically, and in landscape the header/footer hide so the
+  game fits the screen height.
 - `chonck.svg` — the original official Le Chonck sprite (kept for reference).
 
 Test hooks are exposed on `window.__chonck` (state snapshots, spawning,
