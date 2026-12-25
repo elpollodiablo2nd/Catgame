@@ -104,6 +104,7 @@ canvas#game {
 }
 #hud.visible { opacity: 1; }
 .hud-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.hud-row-bottom { align-items: flex-end; }
 .hud-group { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .hud-item { text-align: left; text-shadow: 2px 2px 0 #000; }
 .hud-label { display: block; font-size: 0.95rem; letter-spacing: 1px; color: var(--cream); opacity: 0.85; text-transform: uppercase; }
@@ -268,10 +269,24 @@ footer a { color: var(--m-orange); }
 @media (pointer: coarse) { .hints { display: none; } }
 @media (orientation: portrait) and (pointer: coarse) { #rotate-hint { display: block; text-align: center; color: var(--m-amber); font-size: 1.05rem; padding: 2px 0 4px; text-shadow: 2px 2px 0 #000; } }
 
+@media (max-width: 820px), (max-height: 500px) {
+    #overlay { position: fixed; z-index: 100; padding: 14px 10px; }
+}
+@media (max-height: 500px) {
+    header, footer, .hints, #rotate-hint { display: none; }
+    body { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+    #app { gap: 6px; }
+    .screen-frame { width: min(100%, calc((100vh - 108px) * 16 / 9)); width: min(100%, calc((100dvh - 108px) * 16 / 9)); }
+}
 @media (max-width: 640px) {
     body { padding-left: 6px; padding-right: 6px; }
     #app { gap: 8px; }
-    .panel { padding: 12px; }
+    .screen-frame { box-shadow: 6px 6px 0 var(--m-red), 6px 6px 0 4px var(--ink); }
+    .panel { padding: 12px; box-shadow: 5px 5px 0 var(--m-red), 5px 5px 0 4px var(--ink); }
+    .hud-group { gap: 8px; }
+    #hud > .hud-row-bottom { flex-direction: column; align-items: stretch; gap: 6px; }
+    .danger-wrap { max-width: none; }
+    #powerup-row { flex-wrap: wrap; }
     .panel p { font-size: 1.05rem; }
     .hud-value { font-size: 0.5rem; }
     .hud-label { font-size: 0.72rem; }
@@ -317,7 +332,7 @@ footer a { color: var(--m-orange); }
           </div>
           <button id="hud-mute" title="Toggle sound (M)">SND ON</button>
         </div>
-        <div class="hud-row" style="align-items:flex-end;">
+        <div class="hud-row hud-row-bottom">
           <div id="powerup-row"></div>
           <div class="danger-wrap">
             <div class="danger-label"><span class="danger-word">&#9760; Catcatcher</span><span id="danger-pct">CALM</span></div>
