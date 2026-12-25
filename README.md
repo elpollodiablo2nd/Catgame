@@ -50,9 +50,12 @@ python3 -m http.server 8000
 ## Development
 
 - `index.html` — the entire game (styles, engine, audio, sprites).
-- `chonck.svg` — official Le Chonck pixel sprite, used in the footer credit.
-  The same sprite is embedded in the engine as a pixel-map (`CAT_MAP`) so the
-  in-game cat is pixel-identical to the official artwork.
+- `big-cat.svg` — the cat sprite (player + footer credit). It is embedded in
+  the engine as a pixel-map (`CAT_MAP`, 17×15 grid) and pre-rendered to an
+  offscreen canvas at an integer scale (`CAT_SCALE`) so the in-game cat is
+  pixel-identical and crisp. Edit `CAT_MAP`/`CAT_PAL`/`CAT_SCALE` to change or
+  resize the cat.
+- `chonck.svg` — the original official Le Chonck sprite (kept for reference).
 
 Test hooks are exposed on `window.__chonck` (state snapshots, spawning,
 jump/pause controls) for automated playtesting.

@@ -351,7 +351,7 @@ footer a { color: var(--m-orange); }
     </div>
   </main>
 
-  <footer>coded with <img class="chonck" src="chonck.svg" alt="Le chonck pixel sprite"> <b>Le chonck</b> from <a href="https://mistral.ai">Mistral AI</a></footer>
+  <footer>coded with <img class="chonck" src="big-cat.svg" alt="Le chonck pixel sprite"> <b>Le chonck</b> from <a href="https://mistral.ai">Mistral AI</a></footer>
 </div>
 
 <script>
@@ -385,45 +385,30 @@ const COL = {
   catPupil: '#0a0a12', catNose: '#e88a8a', catCream: '#f5e6c8', catEar: '#f5b26a',
 };
 
-// Official Le Chonck sprite (45x33), transcribed from chonck.svg
-const CAT_PAL = { E: COL.catEar, B: COL.catBody, S: COL.catStripe, G: COL.catEye, P: COL.catPupil, N: COL.catNose, C: COL.catCream, R: COL.catCollar };
+// Player cat sprite (17x15 grid), transcribed from big-cat.svg
+const CAT_PAL = { A: '#FF6529', B: '#FA500F', C: '#FF8204', R: '#E51300', K: '#171722', Y: '#FEC63A' };
 const CAT_MAP = [
-"EEEE.........................................",
-"EEEE.........................................",
-"BBBB.........................................",
-"BBBBBB.....................BBBB.....BBBB.....",
-".BBBBB.....................BEEE.....EEEB.....",
-".BBBBB.....................BEEEBBBBBEEEB.....",
-".BBBBB.....................BEEEBBBBBEEEB.....",
-".BBBBBB....................BBBBBBBBBBBBB.....",
-".BBBBBB....................BBBBBBBBBBBBB.....",
-"...BBBB....................BBBBBBBBBBBBB.....",
-"...BBBB....................BBBGGGBBBGGGB.....",
-"...BBBBBBBBBBBBBBBBBBBBBSSSBBBGPGBBBGPGB.....",
-"...BBBBBBBBBBBBBBBBBBBBBSSSBBBGGGBBBGGGBCCCCC",
-"...BBBBBBBBBBBBSSSSBBBBBSSSBBBBBBBBBBBBCCCCC.",
-"...BBBBBBBBBBBBSSSSBBBBBSSSBBBBBBBBBBBBBCCCCC",
-"...BBBSSSSBBBBBSSSSBBBBBSSSBBBBBBNNNNBBB.....",
-"...BBBSSSSBBBBBSSSSBBBBBSSSBBBBBBNNNNBBB.....",
-"...BBBSSSSBBBBBSSSSBBBBBSSSBBBBBBBBBBBBB.....",
-"...BBBSSSSBBBBBSSSSBBBBBSSSBBBBBBBBBBBBB.....",
-"......SSSSBBBBBSSSSBBBBBSSSSBBBBBBBBRRRR.....",
-"......SSSSBBBBBSSSSBBBBBSSSSBBBBBBBB.........",
-"......SSSSBBBBBSSSSBBBBBSSSSBBBBBBBB.........",
-"......SSSSBBBBBSSSSBBBBBSSSSBBBBBBBB.........",
-"......SSSSBBBBBSSSSBBBBBSSSSCCCCCCCC.........",
-"......SSSSBBBBBSSSSBBBBBSSSSCCCCCCCCBB.......",
-"......SSSSBBBBBSSSSBBBBBSSSSCCCCCCCCBB.......",
-"......SSSSBBBBBSSSSBBBBBSSSSCCCCCCCCBB.......",
-"......SSSSBBBBBSSSSBBBBBSSSSCCCCCCCCBB.......",
-"......SSSSBBBBBSSSSBBBBBSSSSCCCCCCCCCC.......",
-"......BBBBBBBBBBBBBBBBBBBBBCCCCCCCCCCC.......",
-"......BBBBBBBBBBBBBBBBBBBBBCCCCCCCCC.........",
-".............................................",
-"............................................."
+".....A...A.......",
+".....AA.AB.......",
+"....ACCCCCB......",
+"...AACKCKCAB.....",
+"...ACCCKCCCB.....",
+"....RRRRRRR......",
+"...ACCCYCCCB.....",
+"...ACCCCCAAB...B.",
+"...BACCCACCCB...B",
+"...ACAACCCAAAB..B",
+"..BCCCCCCACACB..B",
+"..AAAAACCCCCAB.B.",
+"..BCACCCCAAACB.B.",
+"..ACCCCCCCCCABB..",
+"BBBBBBBBBBBBBB..."
 ];
-const CAT_W_PX = 45, CAT_H_PX = 33;
-const CAT_FEET_ROW = 30; // last non-empty sprite row (feet level)
+const CAT_SCALE = 2; // integer upscale baked into the offscreen canvas (keeps pixels crisp)
+const CAT_COLS = 17, CAT_ROWS = 15;
+const CAT_W_PX = CAT_COLS * CAT_SCALE;
+const CAT_H_PX = CAT_ROWS * CAT_SCALE;
+const CAT_FEET_ROW = CAT_H_PX; // feet at the bottom row
 
 // ---------- Canvas ----------
 const canvas = document.getElementById('game');
@@ -449,7 +434,7 @@ function drawMap(map, pal, ox, oy, scale = 1, flip = false) {
   }
 }
 
-// Pre-render the official cat sprite to an offscreen canvas for crisp nearest-neighbor blitting
+// Pre-render the cat sprite to an offscreen canvas at CAT_SCALE x for crisp nearest-neighbor blitting
 const catCanvas = document.createElement('canvas');
 catCanvas.width = CAT_W_PX;
 catCanvas.height = CAT_H_PX;
@@ -463,7 +448,7 @@ catCanvas.height = CAT_H_PX;
       const col = CAT_PAL[ch];
       if (!col) continue;
       c2.fillStyle = col;
-      c2.fillRect(x, y, 1, 1);
+      c2.fillRect(x * CAT_SCALE, y * CAT_SCALE, CAT_SCALE, CAT_SCALE);
     }
   }
 })();
@@ -1001,8 +986,10 @@ function update(dtReal) {
 }
 
 function playerBox(p) {
-  // forgiving hitbox around the cat body
-  return { x: PLAYER_X - 16, y: p.y - 27, w: 30, h: 26 };
+  // forgiving hitbox sized off the sprite, bottom just above the feet
+  const w = Math.round(CAT_W_PX * 0.82);
+  const h = Math.round(CAT_H_PX * 0.80);
+  return { x: Math.round(PLAYER_X - w / 2), y: p.y - h - 2, w, h };
 }
 function aabb(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -1185,14 +1172,16 @@ function drawCatSprite(g) {
   const feetY = Math.round(p.y) - bob;
   const dx = Math.round(PLAYER_X - CAT_W_PX / 2);
   const dy = feetY - CAT_FEET_ROW;
+  const catCy = feetY - CAT_H_PX * 0.5;
+  const catR = CAT_W_PX * 0.62;
 
   // baguette golden glow (behind cat)
   if (p.baguette > 0) {
-    const gr = ctx.createRadialGradient(PLAYER_X, feetY - 16, 4, PLAYER_X, feetY - 16, 34);
+    const gr = ctx.createRadialGradient(PLAYER_X, catCy, 4, PLAYER_X, catCy, catR);
     gr.addColorStop(0, 'rgba(255,216,0,0.4)');
     gr.addColorStop(1, 'rgba(255,216,0,0)');
     ctx.fillStyle = gr;
-    ctx.fillRect(PLAYER_X - 34, feetY - 50, 68, 68);
+    ctx.fillRect(PLAYER_X - catR, catCy - catR, catR * 2, catR * 2);
   }
 
   // the cat — crisp integer blit; stumble = comedic upside-down flip (integer, stays crisp)
@@ -1212,7 +1201,7 @@ function drawCatSprite(g) {
     ctx.strokeStyle = 'rgba(255,250,235,0.85)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(PLAYER_X, feetY - 16, 26 + Math.sin(g.t * 6) * 1.5, 0, 6.283);
+    ctx.arc(PLAYER_X, catCy, catR + Math.sin(g.t * 6) * 1.5, 0, 6.283);
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,250,235,0.08)';
     ctx.fill();
