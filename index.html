@@ -250,6 +250,13 @@ button:active { transform: translateY(6px); box-shadow: 0 0 0 var(--ink); }
 .final-stats .fs-value { font-family: 'Press Start 2P', monospace; font-size: 0.9rem; display: block; margin-top: 4px; }
 .final-stats .fs-label { font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; }
 .new-best { color: var(--m-red); font-family: 'Press Start 2P', monospace; font-size: 0.65rem; animation: blink 0.7s steps(1) infinite; margin: 6px 0; }
+.hiscores { margin-top: 12px; }
+.hs-title { font-family: 'Press Start 2P', monospace; font-size: 0.6rem; color: var(--m-orange-dark); margin: 0 0 6px; letter-spacing: 1px; }
+.hiscores table { margin: 0 auto; border-collapse: collapse; font-family: 'Press Start 2P', monospace; font-size: 0.6rem; }
+.hiscores th { color: var(--m-orange-dark); padding: 4px 10px; text-align: right; font-weight: normal; }
+.hiscores td { color: var(--ink); padding: 4px 10px; text-align: right; border-top: 2px solid rgba(0,0,0,0.15); }
+.hiscores th:first-child, .hiscores td:first-child { text-align: left; }
+.hiscores tr.me td { background: rgba(255,216,0,0.4); }
 @keyframes blink { 50% { opacity: 0; } }
 
 .hints { text-align: center; font-size: 1.1rem; opacity: 0.9; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
@@ -387,6 +394,7 @@ footer a { color: var(--m-orange); }
           </div>
           <button class="btn-big" id="btn-start">START</button>
           <p style="margin-top:10px;">Best: <b id="menu-best">0</b></p>
+          <div class="hiscores" id="menu-hiscores"></div>
         </div>
 
         <div class="panel hidden" id="panel-pause">
@@ -407,6 +415,7 @@ footer a { color: var(--m-orange); }
             <div><span class="fs-label">Distance</span><span class="fs-value" id="final-dist">0m</span></div>
             <div><span class="fs-label">Best</span><span class="fs-value" id="final-best">0</span></div>
           </div>
+          <div class="hiscores" id="over-hiscores"></div>
           <button class="btn-big" id="btn-restart">RUN AGAIN</button>
           <button class="btn-alt" id="btn-menu">MENU</button>
         </div>
@@ -441,8 +450,8 @@ const GRAVITY = 1500;
 const JUMP_V = -450;
 const DJUMP_V = -385;
 const BASE_SPEED = 140;
-const MAX_SPEED = 355;
-const SPEED_RAMP = 2.0;
+const MAX_SPEED = 560;
+const SPEED_RAMP = 3.0;
 const CAT_MIN_X = -150;
 const CAT_START_X = -90;
 const CAT_CAUGHT_X = 56;
@@ -740,6 +749,10 @@ let state = 'menu'; // menu | playing | paused | gameover
 let game = null;
 let best = 0;
 try { best = parseInt(localStorage.getItem('chonck_best') || '0', 10) || 0; } catch (e) { best = 0; }
+let hiscores = [];
+try { hiscores = JSON.parse(localStorage.getItem('chonk_scores') || '[]'); } catch (e) { hiscores = []; }
+if (!Array.isArray(hiscores)) hiscores = [];
+hiscores = hiscores.filter((e) => e && typeof e.s === 'number').slice(0, 5);
 
 const STARS = Array.from({ length: 46 }, () => ({
   x: Math.random() * W, y: Math.random() * (GROUND_Y - 90),
@@ -915,7 +928,7 @@ function hitObstacle(g, o) {
   p.vy = -160; p.onGround = false;
   g.cat.x = Math.min(CAT_CAUGHT_X + 40, g.cat.x + 24);
   g.shake = 0.35;
-  g.speed = Math.max(BASE_SPEED, g.speed * 0.72);
+  g.speed = Math.max(BASE_SPEED, g.speed * 0.85);
   burst(g, PLAYER_X + 8, p.y - 12, '#c9b8e8', 10, 70);
   floater(g, PLAYER_X - 16, p.y - 46, 'OUCH!', COL.red);
   Audio.sfx('hit');
@@ -1163,34 +1176,37 @@ function drawFarLayer(g) {
 
 function drawEiffel(x, baseY) {
   const c = '#4A3370';
-  const h = 108;
-  // legs (curved silhouette approximated with stepped rects)
-  ctx.fillStyle = c;
-  const steps = 9;
+  const h = 120;
+  const steps = 40;
+  const rowH = h / steps;
+  const prof = (t) => 2 + 24 * Math.exp(-3 * t);
+  const archTop = 0.18;
   for (let i = 0; i < steps; i++) {
     const t = i / steps;
-    const y = baseY - t * h * 0.82;
-    const halfW = 26 * (1 - t) + 4;
-    const thick = 5 * (1 - t) + 2;
-    ctx.fillRect(Math.round(x - halfW), Math.round(y - h * 0.09), Math.round(thick), Math.ceil(h * 0.09) + 1);
-    ctx.fillRect(Math.round(x + halfW - thick), Math.round(y - h * 0.09), Math.round(thick), Math.ceil(h * 0.09) + 1);
-  }
-  // platforms
-    R(c, x - 16, baseY - h * 0.28, 32, 4);
-    R(c, x - 9, baseY - h * 0.55, 18, 3);
-    R(c, x - 5, baseY - h * 0.8, 10, 3);
-  // top + antenna
-    R(c, x - 2, baseY - h, 4, h * 0.22);
-    R(c, x - 1, baseY - h - 8, 2, 8);
-  // twinkling lights on the decks
-    const lights = [[-12, 0.28], [8, 0.28], [-5, 0.55], [4, 0.55], [-2, 0.8], [2, 0.8]];
-    const now = performance.now() / 400;
-    for (let i = 0; i < lights.length; i++) {
-      if (Math.sin(now + i * 2.1) > 0) R('#FFD800', x + lights[i][0], baseY - h * lights[i][1] - 2, 2, 2);
+    const y = baseY - t * h;
+    const outer = prof(t);
+    if (t < archTop) {
+      const inner = 13 * Math.cos((t / archTop) * Math.PI / 2);
+      const legW = Math.max(1, outer - inner);
+      R(c, x - outer, y - rowH, legW, rowH + 1);
+      R(c, x + inner, y - rowH, legW, rowH + 1);
+    } else {
+      R(c, x - outer, y - rowH, 2, rowH + 1);
+      R(c, x + outer - 2, y - rowH, 2, rowH + 1);
+      if (i % 2 === 0 && outer > 4) R(c, x - outer + 2, y - rowH, outer * 2 - 4, 1);
     }
-  // blinking beacon
-    const on = Math.sin(performance.now() / 300) > 0;
-    if (on) R(COL.red, x - 1, baseY - h - 10, 3, 3);
+  }
+  R(c, x - 19, baseY - h * 0.18, 38, 3);
+  R(c, x - 11, baseY - h * 0.38, 22, 3);
+  R(c, x - 5, baseY - h * 0.85, 10, 3);
+  R(c, x - 2, baseY - h, 4, h * 0.15);
+  R(c, x - 1, baseY - h - 9, 2, 9);
+  const lights = [[-14, 0.18], [10, 0.18], [-7, 0.38], [5, 0.38], [-3, 0.85], [2, 0.85]];
+  const now = performance.now();
+  for (let i = 0; i < lights.length; i++) {
+    if (Math.sin(now / 400 + i * 2.1) > 0) R('#FFD800', x + lights[i][0], baseY - h * lights[i][1] - 2, 2, 2);
+  }
+  if (Math.sin(now / 300) > 0) R(COL.red, x - 1, baseY - h - 11, 3, 3);
 }
 
 function drawMidLayer(g) {
@@ -1864,6 +1880,27 @@ function updateCapture(dt) {
   if (g.captureT >= 1.9) finishGameOver();
 }
 
+function saveHiscore(score, mice) {
+  const entry = { s: score, m: mice, d: Date.now() };
+  hiscores.push(entry);
+  hiscores.sort((a, b) => b.s - a.s);
+  hiscores = hiscores.slice(0, 5);
+  try { localStorage.setItem('chonk_scores', JSON.stringify(hiscores)); } catch (e) {}
+  return entry;
+}
+
+function renderHiscores(el, highlight) {
+  if (!el) return;
+  if (!hiscores.length) { el.innerHTML = ''; return; }
+  let html = '<div class="hs-title">TOP 5 RUNS</div><table><tr><th>#</th><th>SCORE</th><th>MICE</th><th>DATE</th></tr>';
+  for (let i = 0; i < hiscores.length; i++) {
+    const e = hiscores[i];
+    const dt = new Date(e.d);
+    html += '<tr' + (e === highlight ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + e.s + '</td><td>' + e.m + '</td><td>' + (dt.getMonth() + 1) + '/' + dt.getDate() + '</td></tr>';
+  }
+  el.innerHTML = html + '</table>';
+}
+
 function finishGameOver() {
   state = 'gameover';
   const finalScore = Math.floor(game.score);
@@ -1879,6 +1916,9 @@ function finishGameOver() {
   $('final-best').textContent = best;
   $('new-best').classList.toggle('hidden', !isBest);
   $('menu-best').textContent = best;
+  const entry = saveHiscore(finalScore, game.mouseCount);
+  renderHiscores($('over-hiscores'), entry);
+  renderHiscores($('menu-hiscores'), null);
   showPanel('over');
   hud.root.classList.remove('visible');
 }
@@ -1901,6 +1941,7 @@ function quitToMenu() {
   showPanel('menu');
   hud.root.classList.remove('visible');
   $('menu-best').textContent = best;
+  renderHiscores($('menu-hiscores'), null);
   Audio.resume();
 }
 
@@ -1950,6 +1991,7 @@ if (document.querySelectorAll) {
   });
 }
 $('menu-best').textContent = best;
+renderHiscores($('menu-hiscores'), null);
 showPanel('menu');
 requestAnimationFrame(frame);
 

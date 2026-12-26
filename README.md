@@ -22,23 +22,27 @@ python3 -m http.server 8000
 
 | Input | Action |
 |---|---|
-| `SPACE` / `↑` / `W` / tap / **JUMP** button | Jump — press again mid-air to double jump |
+| `SPACE` / `↑` / `W` / tap | Jump — press again mid-air to double jump |
 | `P` / `ESC` / **❚❚** button | Pause |
 | `M` | Mute / unmute |
 | `ENTER` | Start / restart |
 
-On touch devices, on-screen **JUMP** and **❚❚** buttons appear below the game,
-tapping the playfield also jumps, and a portrait "rotate for a bigger view" hint
-is shown. The page prevents scroll/zoom and respects phone safe-areas.
+On touch devices the game fills the screen in landscape (portrait shows a
+rotate gate), tapping the playfield jumps, and pause/mute buttons sit in the
+HUD. The page prevents scroll/zoom and respects phone safe-areas.
 
 ## How to play
 
 - **Mice** = points, and each one pushes the Catcatcher back a little.
   **Golden mice** are worth +100 and push him back a lot.
 - **Obstacles** (trash cans, benches, hydrants, Vélib' bikes, café tables,
-  trash bags) make you stumble — and the Catcatcher lurches forward.
+  trash bags) make you stumble — and the Catcatcher lurches forward. A hit
+  also costs you some speed, but only a little.
 - **The Catcatcher** never stops coming. His speed ramps up over time, and the
-  whole game speeds up too. Keep collecting mice to buy yourself room.
+  whole game speeds up too — up to 4× base speed. Keep collecting mice to buy
+  yourself room.
+- **Top 5 runs** are saved on your device (score, mice, date) and shown as a
+  highscore table on the menu and the score panel.
 - The **danger meter** (bottom right) shows how close he is. When it fills up…
   he nets you: a short capture animation plays (startled hop, net drop,
   struggling, dizzy stars), then the score panel.
@@ -70,6 +74,10 @@ is shown. The page prevents scroll/zoom and respects phone safe-areas.
   to jump / double jump** and pause with the small ❚❚ button in the HUD.
   Menus open full-screen and the HUD stacks vertically on narrow screens.
 - `chonck.svg` — the original official Le Chonk sprite (kept for reference).
+- The Eiffel tower in the far background is drawn procedurally
+  (`drawEiffel()`): curved exponential taper, splayed base legs with the
+  iconic arch, an open lattice shaft, three decks at realistic heights, and
+  twinkling deck lights with a blinking red beacon.
 
 Test hooks are exposed on `window.__chonck` (state snapshots, spawning,
 jump/pause controls) for automated playtesting.
