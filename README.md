@@ -77,7 +77,9 @@ HUD. The page prevents scroll/zoom and respects phone safe-areas.
 - The Eiffel tower in the far background is drawn procedurally
   (`drawEiffel()`): curved exponential taper, splayed base legs with the
   iconic arch, an open lattice shaft, three decks at realistic heights, and
-  twinkling deck lights with a blinking red beacon.
+  twinkling deck lights with a blinking red beacon. The far-layer houses
+  vary their spacing (tight clusters and wide openings) and keep a small
+  clearing around each tower so it stays fully visible when it appears.
 
 Test hooks are exposed on `window.__chonck` (state snapshots, spawning,
 jump/pause controls) for automated playtesting.

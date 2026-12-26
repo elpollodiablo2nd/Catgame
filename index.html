@@ -456,6 +456,8 @@ const CAT_MIN_X = -150;
 const CAT_START_X = -90;
 const CAT_CAUGHT_X = 56;
 const CAT_W = 34;
+const EIFFEL_FIRST = 500;
+const EIFFEL_SPAN = 1100;
 
 const COL = {
   yellow: '#FFD800', amber: '#FFAF00', orange: '#FF8205', orangedark: '#FA500F',
@@ -777,7 +779,7 @@ function newGame() {
       mid: { factor: 0.32, offset: 0, items: [], nextX: -40 },
       lamps: { factor: 1, offset: 0, items: [], nextX: 60 },
     },
-    eiffelAt: 500,
+    eiffelAt: EIFFEL_FIRST,
     hintT: 4.5,
     overReason: '',
   };
@@ -790,8 +792,16 @@ function fillLayer(layer, kind) {
     if (kind === 'far') {
       const w = 26 + Math.random() * 34;
       const h = 34 + Math.random() * 40;
+      const k = Math.round((layer.nextX - EIFFEL_FIRST) / EIFFEL_SPAN);
+      const towerX = EIFFEL_FIRST + k * EIFFEL_SPAN;
+      if (Math.abs(layer.nextX + w / 2 - towerX) < 34 + w / 2) {
+        layer.nextX = towerX + 34;
+        continue;
+      }
       layer.items.push({ x: layer.nextX, w, h, roof: Math.random() < 0.7 });
-      layer.nextX += w + 4 + Math.random() * 10;
+      const r = Math.random();
+      const gap = r < 0.3 ? 2 + Math.random() * 4 : r < 0.85 ? 5 + Math.random() * 8 : 16 + Math.random() * 16;
+      layer.nextX += w + gap;
     } else if (kind === 'mid') {
       const w = 44 + Math.random() * 40;
       const h = 62 + Math.random() * 46;
@@ -1147,13 +1157,12 @@ function drawFarLayer(g) {
   const layer = g.layers.far;
   const off = layer.offset;
   // Eiffel tower (recycles)
-  const eiffelSpan = 1100;
   const ex0 = g.eiffelAt - off;
   for (let k = -1; k <= 1; k++) {
-    const ex = ex0 + k * eiffelSpan;
+    const ex = ex0 + k * EIFFEL_SPAN;
     if (ex > -120 && ex < W + 120) drawEiffel(ex, GROUND_Y - 6);
   }
-  if (off > g.eiffelAt + eiffelSpan - W) g.eiffelAt += eiffelSpan;
+  if (off > g.eiffelAt + EIFFEL_SPAN - W) g.eiffelAt += EIFFEL_SPAN;
 
   for (const b of layer.items) {
     const x = b.x - off;
