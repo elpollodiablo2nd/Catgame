@@ -257,6 +257,8 @@ button:active { transform: translateY(6px); box-shadow: 0 0 0 var(--ink); }
 .hiscores td { color: var(--ink); padding: 4px 10px; text-align: right; border-top: 2px solid rgba(0,0,0,0.15); }
 .hiscores th:first-child, .hiscores td:first-child { text-align: left; }
 .hiscores tr.me td { background: rgba(255,216,0,0.4); }
+.level-btn { display: block; width: 100%; margin: 10px 0; }
+.level-desc { font-size: 0.75rem; }
 @keyframes blink { 50% { opacity: 0; } }
 
 .hints { text-align: center; font-size: 1.1rem; opacity: 0.9; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
@@ -393,8 +395,16 @@ footer a { color: var(--m-orange); }
             <div><canvas class="pu-icon" data-pu="cheese" width="40" height="40"></canvas><b>Cheese</b><br>bonus points</div>
           </div>
           <button class="btn-big" id="btn-start">START</button>
+          <p style="margin-top:6px;">Level: <b id="menu-level">Endless</b></p>
+          <button class="btn-alt" id="btn-levels">SELECT LEVEL</button>
           <p style="margin-top:10px;">Best: <b id="menu-best">0</b></p>
           <div class="hiscores" id="menu-hiscores"></div>
+        </div>
+
+        <div class="panel hidden" id="panel-levels">
+          <h2>SELECT LEVEL</h2>
+          <div id="level-list"></div>
+          <button class="btn-alt" id="btn-levels-back">BACK</button>
         </div>
 
         <div class="panel hidden" id="panel-pause">
@@ -485,6 +495,68 @@ const CAT_MAP = [
 "..BBACCCCCCCCCA..",
 "...BBBBBBBBBBBBBB"
 ];
+const CAT_PAL_WHITE = { A: '#FFF1DC', B: '#E0D2B8', C: '#FFFFFF', R: '#F9A8C4', K: '#171722', Y: '#FEC63A', P: '#F9A8C4', Q: '#E85D8F' };
+const WHITE_CAT_MAP = CAT_MAP.slice();
+WHITE_CAT_MAP[0] = ".......AQPQA.....";
+WHITE_CAT_MAP[1] = ".......BAQAA.....";
+
+const EU_FLAG_PAL = { P: '#B0A8C0', G: '#FFD800', B: '#2A5FD0', S: '#FFD800' };
+const EU_FLAG_MAP = [
+  "G...........",
+  "PBBBBBSBBBBB",
+  "PBBBSBBBSBBB",
+  "PBSBBBBBBBSB",
+  "PBBBBBBBBBBB",
+  "PBSBBBBBBBSB",
+  "PBBBBBBBBBBB",
+  "PBSBBBBBBBSB",
+  "PBBBSBBBSBBB",
+  "PBBBBBSBBBBB",
+  "P...........",
+  "P...........",
+  "P...........",
+  "P...........",
+  "P...........",
+  "P...........",
+  "P...........",
+  "P...........",
+  "P...........",
+  "P...........",
+  "P...........",
+  "P...........",
+];
+const PAPERWORK_PAL = { W: '#FFFAEB', g: '#B8AEC8', R: '#E10500', S: '#4A3B63' };
+const PAPERWORK_MAP = [
+  "....................",
+  "...WWWWWWWWWWWWW....",
+  "...WgggggggggggW....",
+  "...WWWWWWWWWWWWW....",
+  "..WWWWWWWWWWWWWWW...",
+  "..WgggggggggggggW...",
+  ".RRRRRRRRRRRRRRRRR..",
+  ".RRRRRRRRRRRRRRRRR..",
+  "..WWWWWWWWWWWWWWW...",
+  "..WgggggggggggggW...",
+  ".WWWWWWWWWWWWWWWWW..",
+  ".WgggggggggggggggW..",
+  ".WWWWWWWWWWWWWWWWW..",
+  "..SSSSSSSSSSSSSSS...",
+];
+const HEART_PAL = { o: '#FFB3C6', '#': '#FF5A7A' };
+const HEART_MAP = [
+  ".oo.##.",
+  "#oo####",
+  "#######",
+  ".#####.",
+  "..###..",
+  "...#...",
+];
+
+const LEVELS = [
+  { id: 'endless', name: 'Endless', desc: 'The classic Paris run — no finish line.', goal: null },
+  { id: 'eu', name: 'EU Quarter', desc: 'Collect 20 mice — then Le Chonk meets l\'amour!', goal: { type: 'mice', count: 20 } },
+];
+
 const CAT_SCALE = 2; // integer upscale baked into the offscreen canvas (keeps pixels crisp)
 const CAT_COLS = 17, CAT_ROWS = 15;
 const CAT_W_PX = CAT_COLS * CAT_SCALE;
@@ -517,8 +589,8 @@ function drawMap(map, pal, ox, oy, scale = 1, flip = false, target = ctx) {
 
 // Tail cells (mirrored sprite: tail trails on the left) used for wag variants
 const CAT_TAIL = [[7,1],[8,0],[9,0],[10,0],[11,1],[12,1],[13,2]];
-function makeVariant(feetDC, tailDC, tailDR) {
-  const g = CAT_MAP.map((r) => r.split(''));
+function makeVariant(feetDC, tailDC, tailDR, baseMap = CAT_MAP) {
+  const g = baseMap.map((r) => r.split(''));
   const setP = (r, c, ch) => { if (g[r] && c >= 0 && c < g[r].length) g[r][c] = ch; };
   if (tailDC || tailDR) {
     const moves = [];
@@ -538,16 +610,17 @@ function makeVariant(feetDC, tailDC, tailDR) {
 }
 // Pre-render sprite variants to offscreen canvases at CAT_SCALE x (crisp nearest-neighbor)
 const catCanvasCache = {};
-function getCatCanvas(feetDC, tailDC, tailDR) {
-  const key = feetDC + ',' + tailDC + ',' + tailDR;
+function getCatCanvas(feetDC, tailDC, tailDR, white = false) {
+  const key = feetDC + ',' + tailDC + ',' + tailDR + (white ? ',w' : '');
   if (catCanvasCache[key]) return catCanvasCache[key];
-  const map = makeVariant(feetDC, tailDC, tailDR);
+  const map = makeVariant(feetDC, tailDC, tailDR, white ? WHITE_CAT_MAP : CAT_MAP);
+  const pal = white ? CAT_PAL_WHITE : CAT_PAL;
   const cv = document.createElement('canvas');
   cv.width = CAT_W_PX; cv.height = CAT_H_PX;
   const c2 = cv.getContext('2d');
   for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) {
     const ch = map[y][x]; if (ch === '.') continue;
-    const col = CAT_PAL[ch]; if (!col) continue;
+    const col = pal[ch]; if (!col) continue;
     c2.fillStyle = col; c2.fillRect(x * CAT_SCALE, y * CAT_SCALE, CAT_SCALE, CAT_SCALE);
   }
   catCanvasCache[key] = cv; return cv;
@@ -747,23 +820,29 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 // ---------- Game state ----------
-let state = 'menu'; // menu | playing | paused | gameover
+let state = 'menu'; // menu | playing | paused | caught | romance | gameover
 let game = null;
+let selectedLevel = 'endless';
+let levelsDone = {};
+try { levelsDone = JSON.parse(localStorage.getItem('chonk_levels') || '{}'); } catch (e) { levelsDone = {}; }
 let best = 0;
 try { best = parseInt(localStorage.getItem('chonck_best') || '0', 10) || 0; } catch (e) { best = 0; }
 let hiscores = [];
 try { hiscores = JSON.parse(localStorage.getItem('chonk_scores') || '[]'); } catch (e) { hiscores = []; }
 if (!Array.isArray(hiscores)) hiscores = [];
-hiscores = hiscores.filter((e) => e && typeof e.s === 'number').slice(0, 5);
+hiscores = hiscores.filter((e) => e && typeof e.s === 'number');
+capHiscores();
 
 const STARS = Array.from({ length: 46 }, () => ({
   x: Math.random() * W, y: Math.random() * (GROUND_Y - 90),
   p: Math.random() * Math.PI * 2, s: Math.random() < 0.15 ? 2 : 1,
 }));
 
-function newGame() {
+function newGame(levelId = 'endless') {
+  const level = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
   return {
     t: 0, distance: 0, score: 0, mouseCount: 0,
+    level, romanceT: 0, whiteCatX: W + 40,
     speed: BASE_SPEED, timeScale: 1,
     player: {
       y: GROUND_Y, vy: 0, onGround: true, jumps: 0,
@@ -798,7 +877,7 @@ function fillLayer(layer, kind) {
         layer.nextX = towerX + 34;
         continue;
       }
-      layer.items.push({ x: layer.nextX, w, h, roof: Math.random() < 0.7 });
+      layer.items.push({ x: layer.nextX, w, h, roof: Math.random() < 0.7, flag: Math.random() < 0.22 });
       const r = Math.random();
       const gap = r < 0.3 ? 2 + Math.random() * 4 : r < 0.85 ? 5 + Math.random() * 8 : 16 + Math.random() * 16;
       layer.nextX += w + gap;
@@ -838,7 +917,7 @@ function spawnPattern(g) {
     g.spawnIn = g.speed * (0.7 + Math.random() * 0.5);
   } else if (r < 0.82) {
     // single obstacle, sometimes with a mouse arc over it
-    const type = pickObstacle();
+    const type = pickObstacle(g);
     g.obstacles.push(makeObstacle(type, spawnX));
     if (Math.random() < 0.5) {
       const n = 3;
@@ -849,12 +928,12 @@ function spawnPattern(g) {
     g.spawnIn = g.speed * (0.95 + Math.random() * 0.55);
   } else if (r < 0.93) {
     if (g.speed >= 170) {
-      const t1 = pickObstacle(true);
+      const t1 = pickObstacle(g, true);
       g.obstacles.push(makeObstacle(t1, spawnX));
-      g.obstacles.push(makeObstacle(pickObstacle(true), spawnX + 52 + Math.random() * 22));
+      g.obstacles.push(makeObstacle(pickObstacle(g, true), spawnX + 52 + Math.random() * 22));
       g.spawnIn = g.speed * (1.15 + Math.random() * 0.5);
     } else {
-      g.obstacles.push(makeObstacle(pickObstacle(), spawnX));
+      g.obstacles.push(makeObstacle(pickObstacle(g), spawnX));
       g.spawnIn = g.speed * (0.95 + Math.random() * 0.55);
     }
   } else {
@@ -863,14 +942,15 @@ function spawnPattern(g) {
     g.spawnIn = g.speed * (0.8 + Math.random() * 0.4);
   }
 }
-function pickObstacle(smallOnly = false) {
+function pickObstacle(g, smallOnly = false) {
   const all = smallOnly ? ['hydrant', 'bags', 'trashcan'] : ['trashcan', 'bench', 'hydrant', 'bike', 'cafe', 'bags'];
+  if (g.level && g.level.id === 'eu') all.push('paperwork', 'paperwork');
   return all[Math.floor(Math.random() * all.length)];
 }
 function makeObstacle(type, x) {
   const dims = {
     trashcan: { w: 20, h: 26 }, bench: { w: 36, h: 16 }, hydrant: { w: 14, h: 22 },
-    bike: { w: 34, h: 22 }, cafe: { w: 28, h: 24 }, bags: { w: 28, h: 15 },
+    bike: { w: 34, h: 22 }, cafe: { w: 28, h: 24 }, bags: { w: 28, h: 15 }, paperwork: { w: 20, h: 14 },
   }[type];
   return { type, x, y: GROUND_Y - dims.h, w: dims.w, h: dims.h, hit: false };
 }
@@ -1079,6 +1159,11 @@ function update(dtReal) {
     if (!pu.got && aabb(pb, { x: pu.x - 4, y: pu.y - 4, w: 24, h: 24 })) collectPowerup(g, pu);
   }
 
+  if (g.level.goal && g.level.goal.type === 'mice' && g.mouseCount >= g.level.goal.count) {
+    startRomance();
+    return;
+  }
+
   if (cat.x >= CAT_CAUGHT_X) {
     gameOver('The Catcatcher got him!');
     return;
@@ -1179,6 +1264,9 @@ function drawFarLayer(g) {
       for (let wy = y + 6; wy < GROUND_Y - 12; wy += 11) {
         if ((wx * 7 + wy * 13) % 5 < 2) ctx.fillRect(Math.round(wx), Math.round(wy), 3, 4);
       }
+    }
+    if (g.level && g.level.id === 'eu' && b.flag) {
+      drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + b.w / 2 - 6), Math.round(y - 21));
     }
   }
 }
@@ -1462,6 +1550,10 @@ function drawObstacle(o) {
       R('#9A8FB8', x + 4, y + 7, 3, 2);
       break;
     }
+    case 'paperwork': {
+      drawMap(PAPERWORK_MAP, PAPERWORK_PAL, x, y);
+      break;
+    }
   }
 }
 
@@ -1719,6 +1811,7 @@ function draw() {
     drawCatcatcher(g);
     drawCatSprite(g);
     if (state === 'caught') drawCapture(g);
+    if (state === 'romance') drawRomance(g);
     drawEffects(g);
     // slow-mo tint
     if (g.slowmo > 0) {
@@ -1806,7 +1899,7 @@ function updateHUD(dt) {
   hudTick = 0;
   const g = game;
   hud.score.textContent = Math.floor(g.score).toString();
-  hud.mice.textContent = g.mouseCount.toString();
+  hud.mice.textContent = g.level.goal ? g.mouseCount + '/' + g.level.goal.count : g.mouseCount.toString();
   hud.dist.textContent = Math.floor(g.distance / 10) + 'm';
   hud.speed.textContent = 'x' + (g.speed / BASE_SPEED).toFixed(1);
   const danger = Math.max(0, Math.min(1, (g.cat.x - CAT_START_X) / (CAT_CAUGHT_X - CAT_START_X)));
@@ -1828,7 +1921,7 @@ function updateHUD(dt) {
 
 // ---------- Overlays / flow ----------
 const overlay = $('overlay');
-const panels = { menu: $('panel-menu'), pause: $('panel-pause'), over: $('panel-over') };
+const panels = { menu: $('panel-menu'), pause: $('panel-pause'), over: $('panel-over'), levels: $('panel-levels') };
 const isTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
 const mqPortrait = window.matchMedia ? window.matchMedia('(orientation: portrait) and (pointer: coarse)') : null;
 const gateActive = () => !!(mqPortrait && mqPortrait.matches);
@@ -1847,7 +1940,7 @@ function startGame() {
   if (gateActive()) return;
   Audio.unlock();
   Audio.sfx('click');
-  game = newGame();
+  game = newGame(selectedLevel);
   fillLayer(game.layers.far, 'far');
   fillLayer(game.layers.mid, 'mid');
   fillLayer(game.layers.lamps, 'lamps');
@@ -1855,6 +1948,99 @@ function startGame() {
   showPanel(null);
   hud.root.classList.add('visible');
   Input.jumpQueued = false;
+}
+
+function startRomance() {
+  state = 'romance';
+  const g = game;
+  g.romanceT = 0;
+  g.whiteCatX = W + 40;
+  g.overReason = 'Le Chonk found l\'amour in the EU Quarter!';
+  const p = g.player;
+  p.stumble = 0; p.invuln = 0; p.baguette = 0; p.shield = 0;
+  Audio.sfx('gmouse');
+}
+
+function updateRomance(dt) {
+  const g = game;
+  g.romanceT += dt;
+  g.t += dt;
+  const targetX = PLAYER_X + 36;
+  if (g.whiteCatX > targetX) g.whiteCatX = Math.max(targetX, g.whiteCatX - 130 * dt);
+  const p = g.player;
+  p.frame += dt * 6;
+  if (g.romanceT > 1.4) {
+    const hop = Math.max(0, Math.sin((g.romanceT - 1.4) * 5));
+    p.y = GROUND_Y - hop * 10;
+    p.onGround = hop <= 0.01;
+  } else {
+    p.y = GROUND_Y; p.vy = 0; p.onGround = true;
+  }
+  if (g.romanceT >= 3.6) finishLevel();
+}
+
+function drawRomance(g) {
+  const t = g.romanceT;
+  const targetX = PLAYER_X + 36;
+  const running = g.whiteCatX > targetX + 0.5;
+  const s = Math.sin(t * 14);
+  const step = running ? Math.round(s) : 0;
+  const cv = getCatCanvas(step * 2, -step, 0, true);
+  const bobY = running ? -Math.abs(s) * 2 : 0;
+  const dx = Math.round(g.whiteCatX);
+  const dy = Math.round(GROUND_Y - CAT_H_PX + bobY);
+  ctx.save();
+  ctx.translate(dx + CAT_W_PX, dy);
+  ctx.scale(-1, 1);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(cv, 0, 0);
+  ctx.restore();
+  if (t > 0.8) {
+    for (let i = 0; i < 3; i++) {
+      const ht = (t - 0.8) * 0.9 + i * 0.33;
+      const rise = (ht * 26) % 34;
+      const hx = PLAYER_X + 24 + Math.sin(ht * 4 + i * 2) * 6;
+      const hy = GROUND_Y - 44 - rise;
+      ctx.globalAlpha = Math.max(0, 1 - rise / 34);
+      drawMap(HEART_MAP, HEART_PAL, Math.round(hx), Math.round(hy));
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (t > 1.6) {
+    ctx.font = '10px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.fillText('L\'AMOUR!', W / 2 + 2, 62);
+    ctx.fillStyle = '#F9A8C4';
+    ctx.fillText('L\'AMOUR!', W / 2, 60);
+    ctx.textAlign = 'left';
+  }
+}
+
+function finishLevel() {
+  state = 'gameover';
+  const g = game;
+  const finalScore = Math.floor(g.score);
+  const isBest = finalScore > best;
+  if (isBest) {
+    best = finalScore;
+    try { localStorage.setItem('chonck_best', String(best)); } catch (e) {}
+  }
+  levelsDone[g.level.id] = true;
+  try { localStorage.setItem('chonk_levels', JSON.stringify(levelsDone)); } catch (e) {}
+  $('over-title').textContent = 'LEVEL COMPLETE!';
+  $('over-title').classList.remove('red-solid');
+  $('over-reason').textContent = g.overReason;
+  $('final-score').textContent = finalScore;
+  $('final-mice').textContent = g.mouseCount;
+  $('final-dist').textContent = Math.floor(g.distance / 10) + 'm';
+  $('final-best').textContent = best;
+  $('new-best').classList.toggle('hidden', !isBest);
+  const entry = saveHiscore(finalScore, g.mouseCount, g.level.id);
+  renderHiscores($('over-hiscores'), entry, g.level.id);
+  showPanel('over');
+  hud.root.classList.remove('visible');
+  updateMenuLevel();
 }
 
 function gameOver(reason) {
@@ -1889,29 +2075,77 @@ function updateCapture(dt) {
   if (g.captureT >= 1.9) finishGameOver();
 }
 
-function saveHiscore(score, mice) {
-  const entry = { s: score, m: mice, d: Date.now() };
-  hiscores.push(entry);
+function capHiscores() {
+  const byLevel = {};
+  for (const e of hiscores) {
+    const k = e.l || 'endless';
+    (byLevel[k] = byLevel[k] || []).push(e);
+  }
+  hiscores = [];
+  for (const k of Object.keys(byLevel)) {
+    byLevel[k].sort((a, b) => b.s - a.s);
+    for (const e of byLevel[k].slice(0, 5)) hiscores.push(e);
+  }
   hiscores.sort((a, b) => b.s - a.s);
-  hiscores = hiscores.slice(0, 5);
+}
+
+function saveHiscore(score, mice, levelId = 'endless') {
+  const entry = { s: score, m: mice, d: Date.now(), l: levelId };
+  hiscores.push(entry);
+  capHiscores();
   try { localStorage.setItem('chonk_scores', JSON.stringify(hiscores)); } catch (e) {}
   return entry;
 }
 
-function renderHiscores(el, highlight) {
+function renderHiscores(el, highlight, levelId = 'endless') {
   if (!el) return;
-  if (!hiscores.length) { el.innerHTML = ''; return; }
+  const list = hiscores.filter((e) => (e.l || 'endless') === levelId);
+  if (!list.length) { el.innerHTML = ''; return; }
   let html = '<div class="hs-title">TOP 5 RUNS</div><table><tr><th>#</th><th>SCORE</th><th>MICE</th><th>DATE</th></tr>';
-  for (let i = 0; i < hiscores.length; i++) {
-    const e = hiscores[i];
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
     const dt = new Date(e.d);
     html += '<tr' + (e === highlight ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + e.s + '</td><td>' + e.m + '</td><td>' + (dt.getMonth() + 1) + '/' + dt.getDate() + '</td></tr>';
   }
   el.innerHTML = html + '</table>';
 }
 
+function levelBest(id) {
+  const list = hiscores.filter((e) => (e.l || 'endless') === id);
+  let b = list.length ? list[0].s : 0;
+  if (id === 'endless') b = Math.max(b, best);
+  return b;
+}
+
+function updateMenuLevel() {
+  const l = LEVELS.find((x) => x.id === selectedLevel) || LEVELS[0];
+  $('menu-level').textContent = l.name + (levelsDone[l.id] ? ' ★' : '');
+  $('menu-best').textContent = levelBest(selectedLevel);
+  renderHiscores($('menu-hiscores'), null, selectedLevel);
+}
+
+function renderLevelList() {
+  const el = $('level-list');
+  let html = '';
+  for (const l of LEVELS) {
+    html += '<button class="btn-alt level-btn" data-level="' + l.id + '">' + l.name + (levelsDone[l.id] ? ' ★' : '') + '<br><span class="level-desc">' + l.desc + ' Best: ' + levelBest(l.id) + '</span></button>';
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('.level-btn').forEach((b) => b.addEventListener('click', () => selectLevel(b.dataset.level)));
+}
+
+function selectLevel(id) {
+  selectedLevel = id;
+  Audio.unlock();
+  Audio.sfx('click');
+  updateMenuLevel();
+  showPanel('menu');
+}
+
 function finishGameOver() {
   state = 'gameover';
+  $('over-title').textContent = 'CAUGHT!';
+  $('over-title').classList.add('red-solid');
   const finalScore = Math.floor(game.score);
   const isBest = finalScore > best;
   if (isBest) {
@@ -1925,9 +2159,9 @@ function finishGameOver() {
   $('final-best').textContent = best;
   $('new-best').classList.toggle('hidden', !isBest);
   $('menu-best').textContent = best;
-  const entry = saveHiscore(finalScore, game.mouseCount);
-  renderHiscores($('over-hiscores'), entry);
-  renderHiscores($('menu-hiscores'), null);
+  const entry = saveHiscore(finalScore, game.mouseCount, game.level.id);
+  renderHiscores($('over-hiscores'), entry, game.level.id);
+  updateMenuLevel();
   showPanel('over');
   hud.root.classList.remove('visible');
 }
@@ -1949,8 +2183,7 @@ function quitToMenu() {
   game = null;
   showPanel('menu');
   hud.root.classList.remove('visible');
-  $('menu-best').textContent = best;
-  renderHiscores($('menu-hiscores'), null);
+  updateMenuLevel();
   Audio.resume();
 }
 
@@ -1961,6 +2194,8 @@ function toggleMute() {
 }
 
 $('btn-start').addEventListener('click', startGame);
+$('btn-levels').addEventListener('click', () => { Audio.unlock(); Audio.sfx('click'); renderLevelList(); showPanel('levels'); });
+$('btn-levels-back').addEventListener('click', () => { Audio.sfx('click'); showPanel('menu'); });
 $('btn-restart').addEventListener('click', startGame);
 $('btn-restart-pause').addEventListener('click', startGame);
 $('btn-resume').addEventListener('click', togglePause);
@@ -1985,6 +2220,8 @@ function frame(t) {
     updateHUD(dtReal);
   } else if (state === 'caught' && game) {
     updateCapture(dtReal);
+  } else if (state === 'romance' && game) {
+    updateRomance(dtReal);
   }
   draw();
   requestAnimationFrame(frame);
@@ -1999,8 +2236,7 @@ if (document.querySelectorAll) {
     drawPowerupSprite(c, cv.dataset.pu, 2, 2);
   });
 }
-$('menu-best').textContent = best;
-renderHiscores($('menu-hiscores'), null);
+updateMenuLevel();
 showPanel('menu');
 requestAnimationFrame(frame);
 
@@ -2011,6 +2247,7 @@ window.__chonck = {
     if (!game) return null;
     return {
       state, score: game.score, mice: game.mouseCount, distance: game.distance,
+      level: game.level.id, romanceT: game.romanceT, whiteCatX: game.whiteCatX,
       speed: game.speed, catX: game.cat.x, playerY: game.player.y,
       onGround: game.player.onGround, shield: game.player.shield,
       baguette: game.player.baguette, slowmo: game.slowmo, stumble: game.player.stumble,
@@ -2029,7 +2266,9 @@ window.__chonck = {
   spawnObstacleAt: (type, x) => { if (game) game.obstacles.push(makeObstacle(type, x)); },
   spawnPowerupAt: (type, x, y) => { if (game) game.powerups.push({ type, x, y, bob: 0, got: false }); },
   setCatX: (x) => { if (game) game.cat.x = x; },
-  _dbg: () => game ? { catSpeed: +game.cat.speed.toFixed(3), graceT: +game.graceT.toFixed(2), t: +game.t.toFixed(2), catX: +game.cat.x.toFixed(2), timeScale: game.timeScale } : null,
+  setLevel: (id) => { selectedLevel = id; },
+  setMice: (n) => { if (game) game.mouseCount = n; },
+  _dbg: () => game ? { catSpeed: +game.cat.speed.toFixed(3), graceT: +game.graceT.toFixed(2), t: +game.t.toFixed(2), catX: +game.cat.x.toFixed(2), timeScale: game.timeScale, levelId: game.level.id, obstacleTypes: game.obstacles.map((o) => o.type), farFlags: game.layers.far.items.filter((b) => b.flag).length } : null,
   setGrace: (v) => { if (game) game.graceT = v; },
   debugPose: (frame, airborne) => { if (game) { const p = game.player; p.frame = frame; p.onGround = !airborne; p.y = airborne ? GROUND_Y - 46 : GROUND_Y; p.vy = airborne ? -120 : 0; p.stumble = 0; p.invuln = 0; p.baguette = 0; p.shield = 0; } },
   clearEntities: () => { if (game) { game.obstacles = []; game.mice = []; game.powerups = []; game.spawnIn = 1e9; game.powerIn = 1e9; } },

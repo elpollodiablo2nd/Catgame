@@ -31,6 +31,17 @@ On touch devices the game fills the screen in landscape (portrait shows a
 rotate gate), tapping the playfield jumps, and pause/mute buttons sit in the
 HUD. The page prevents scroll/zoom and respects phone safe-areas.
 
+## Levels
+
+Use **SELECT LEVEL** on the menu to pick a level; **START** begins the selected
+one. Best scores and the top-5 table are kept per level, and completed levels
+get a ★.
+
+| Level | Goal | Finish |
+|---|---|---|
+| **Endless** | Survive as long as you can | Classic mode — caught by the Catcatcher ends the run |
+| **EU Quarter** | Collect **20 mice** (HUD shows `7/20`) | At 20 mice the world stops, a white cat with a pink bow runs in from the right, hearts float up, and Le Chonk finds l'amour — then the **LEVEL COMPLETE** panel. The EU quarter also adds red-tape paperwork obstacles and EU flags on the rooftops. |
+
 ## How to play
 
 - **Mice** = points, and each one pushes the Catcatcher back a little.
@@ -80,6 +91,12 @@ HUD. The page prevents scroll/zoom and respects phone safe-areas.
   twinkling deck lights with a blinking red beacon. The far-layer houses
   vary their spacing (tight clusters and wide openings) and keep a small
   clearing around each tower so it stays fully visible when it appears.
+- Levels are configured in the `LEVELS` array (id, name, description, goal).
+  A mice-quota goal triggers the `romance` state: `updateRomance()` walks the
+  white cat in, `drawRomance()` renders it (flipped, via `getCatCanvas(...,
+  true)` with `WHITE_CAT_MAP`/`CAT_PAL_WHITE`), hearts and the L'AMOUR! text,
+  then `finishLevel()` shows the LEVEL COMPLETE panel. EU-level sprites:
+  `EU_FLAG_MAP`, `PAPERWORK_MAP`, `HEART_MAP` (pixel maps like the powerups).
 
 Test hooks are exposed on `window.__chonck` (state snapshots, spawning,
 jump/pause controls) for automated playtesting.
