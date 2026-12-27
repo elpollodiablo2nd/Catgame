@@ -890,10 +890,10 @@ function fillLayer(layer, kind) {
       for (let cx = 0; cx < cols; cx++) for (let cy = 0; cy < rows; cy++) {
         if (Math.random() < 0.42) wins.push({ x: 5 + cx * 14, y: 8 + cy * 18, flick: Math.random() < 0.12 });
       }
-      layer.items.push({ x: layer.nextX, w, h, wins, chimney: Math.random() < 0.6 });
+      layer.items.push({ x: layer.nextX, w, h, wins, chimney: Math.random() < 0.6, flag: Math.random() < 0.35 });
       layer.nextX += w + 6 + Math.random() * 14;
     } else {
-      layer.items.push({ x: layer.nextX });
+      layer.items.push({ x: layer.nextX, flag: Math.random() < 0.5 });
       layer.nextX += 150 + Math.random() * 60;
     }
   }
@@ -1201,17 +1201,25 @@ function aabb(a, b) {
 // ---------- Drawing: background ----------
 function drawBackground(g) {
   // sky
+  const eu = g.level && g.level.id === 'eu';
   const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-  sky.addColorStop(0, '#0B0714');
-  sky.addColorStop(0.55, '#1E1133');
-  sky.addColorStop(0.85, '#3A1B3F');
-  sky.addColorStop(1, '#7A3B2E');
+  if (eu) {
+    sky.addColorStop(0, '#060B1C');
+    sky.addColorStop(0.55, '#0E1A3A');
+    sky.addColorStop(0.85, '#1C2F5E');
+    sky.addColorStop(1, '#3A4E86');
+  } else {
+    sky.addColorStop(0, '#0B0714');
+    sky.addColorStop(0.55, '#1E1133');
+    sky.addColorStop(0.85, '#3A1B3F');
+    sky.addColorStop(1, '#7A3B2E');
+  }
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, GROUND_Y);
   // horizon glow
   const glow = ctx.createLinearGradient(0, GROUND_Y - 26, 0, GROUND_Y);
   glow.addColorStop(0, 'rgba(255,130,5,0)');
-  glow.addColorStop(1, 'rgba(255,130,5,0.28)');
+  glow.addColorStop(1, eu ? 'rgba(90,140,255,0.22)' : 'rgba(255,130,5,0.28)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, GROUND_Y - 26, W, 26);
 
@@ -1245,7 +1253,10 @@ function drawFarLayer(g) {
   const ex0 = g.eiffelAt - off;
   for (let k = -1; k <= 1; k++) {
     const ex = ex0 + k * EIFFEL_SPAN;
-    if (ex > -120 && ex < W + 120) drawEiffel(ex, GROUND_Y - 6);
+    if (ex > -120 && ex < W + 120) {
+      if (g.level && g.level.id === 'eu') drawAtomium(ex, GROUND_Y - 6);
+      else drawEiffel(ex, GROUND_Y - 6);
+    }
   }
   if (off > g.eiffelAt + EIFFEL_SPAN - W) g.eiffelAt += EIFFEL_SPAN;
 
@@ -1306,6 +1317,37 @@ function drawEiffel(x, baseY) {
   if (Math.sin(now / 300) > 0) R(COL.red, x - 1, baseY - h - 11, 3, 3);
 }
 
+function drawAtomium(x, baseY) {
+  const cy = baseY - 56;
+  const nodes = [
+    [0, -50, 7],
+    [-26, -26, 6], [26, -26, 6],
+    [-26, 20, 6], [26, 20, 6],
+    [0, 44, 6],
+  ];
+  ctx.strokeStyle = '#7A7A9A';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (const [nx, ny] of nodes) { ctx.moveTo(x, cy); ctx.lineTo(x + nx, cy + ny); }
+  ctx.moveTo(x - 26, cy + 20); ctx.lineTo(x - 30, baseY);
+  ctx.moveTo(x + 26, cy + 20); ctx.lineTo(x + 30, baseY);
+  ctx.moveTo(x, cy + 44); ctx.lineTo(x, baseY);
+  ctx.stroke();
+  const ball = (bx, by, r) => {
+    ctx.fillStyle = '#C8C8DE';
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#8A8AA8';
+    ctx.beginPath(); ctx.arc(bx + r * 0.3, by + r * 0.35, r * 0.72, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#C8C8DE';
+    ctx.beginPath(); ctx.arc(bx - r * 0.1, by - r * 0.1, r * 0.62, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#E8E8F4';
+    ctx.beginPath(); ctx.arc(bx - r * 0.35, by - r * 0.4, r * 0.26, 0, 6.283); ctx.fill();
+  };
+  for (const [nx, ny, r] of nodes) ball(x + nx, cy + ny, r);
+  ball(x, cy, 10);
+  drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + 1), Math.round(cy - 50 - 7 - 20));
+}
+
 function drawMidLayer(g) {
   const layer = g.layers.mid;
   const off = layer.offset;
@@ -1330,6 +1372,9 @@ function drawMidLayer(g) {
       }
       R('#150C24', wx + 2, wy, 1, 7); // window pane split
     }
+    if (g.level && g.level.id === 'eu' && b.flag) {
+      drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + b.w / 2 - 6), Math.round(y - 21));
+    }
   }
 }
 
@@ -1337,7 +1382,7 @@ function drawGround(g) {
   // street base
   R('#241B35', 0, GROUND_Y, W, H - GROUND_Y);
   // curb
-  R('#4A3B63', 0, GROUND_Y, W, 3);
+  R(g.level && g.level.id === 'eu' ? '#3A4E86' : '#4A3B63', 0, GROUND_Y, W, 3);
   R('#150C24', 0, GROUND_Y + 3, W, 2);
   // cobblestones (two staggered rows, scroll with distance)
   const stoneW = 22, stoneH = 9;
@@ -1373,6 +1418,9 @@ function drawLamps(g) {
     R('#14101F', x - 5, topY - 6, 11, 3);
     R(COL.yellow, x - 3, topY - 3, 7, 5);
     R('#14101F', x - 5, topY + 2, 11, 2);
+    if (g.level && g.level.id === 'eu' && it.flag) {
+      drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + 3), Math.round(topY + 8));
+    }
   }
 }
 
@@ -2268,7 +2316,7 @@ window.__chonck = {
   setCatX: (x) => { if (game) game.cat.x = x; },
   setLevel: (id) => { selectedLevel = id; },
   setMice: (n) => { if (game) game.mouseCount = n; },
-  _dbg: () => game ? { catSpeed: +game.cat.speed.toFixed(3), graceT: +game.graceT.toFixed(2), t: +game.t.toFixed(2), catX: +game.cat.x.toFixed(2), timeScale: game.timeScale, levelId: game.level.id, obstacleTypes: game.obstacles.map((o) => o.type), farFlags: game.layers.far.items.filter((b) => b.flag).length } : null,
+  _dbg: () => game ? { catSpeed: +game.cat.speed.toFixed(3), graceT: +game.graceT.toFixed(2), t: +game.t.toFixed(2), catX: +game.cat.x.toFixed(2), timeScale: game.timeScale, levelId: game.level.id, obstacleTypes: game.obstacles.map((o) => o.type), farFlags: game.layers.far.items.filter((b) => b.flag).length, midFlags: game.layers.mid.items.filter((b) => b.flag).length, lampFlags: game.layers.lamps.items.filter((b) => b.flag).length } : null,
   setGrace: (v) => { if (game) game.graceT = v; },
   debugPose: (frame, airborne) => { if (game) { const p = game.player; p.frame = frame; p.onGround = !airborne; p.y = airborne ? GROUND_Y - 46 : GROUND_Y; p.vy = airborne ? -120 : 0; p.stumble = 0; p.invuln = 0; p.baguette = 0; p.shield = 0; } },
   clearEntities: () => { if (game) { game.obstacles = []; game.mice = []; game.powerups = []; game.spawnIn = 1e9; game.powerIn = 1e9; } },

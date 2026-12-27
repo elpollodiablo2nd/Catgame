@@ -40,7 +40,7 @@ get a ★.
 | Level | Goal | Finish |
 |---|---|---|
 | **Endless** | Survive as long as you can | Classic mode — caught by the Catcatcher ends the run |
-| **EU Quarter** | Collect **20 mice** (HUD shows `7/20`) | At 20 mice the world stops, a white cat with a pink bow runs in from the right, hearts float up, and Le Chonk finds l'amour — then the **LEVEL COMPLETE** panel. The EU quarter also adds red-tape paperwork obstacles and EU flags on the rooftops. |
+| **EU Quarter** | Collect **20 mice** (HUD shows `7/20`) | Brussels makeover: the **Atomium** (with an EU flag on top) replaces the Eiffel tower, the night sky turns EU-blue, EU flags fly on rooftops and lampposts, and red-tape **paperwork** joins the obstacles. At 20 mice the world stops, a white cat with a pink bow runs in from the right, hearts float up, and Le Chonk finds l'amour — then the **LEVEL COMPLETE** panel. |
 
 ## How to play
 
@@ -97,6 +97,10 @@ get a ★.
   true)` with `WHITE_CAT_MAP`/`CAT_PAL_WHITE`), hearts and the L'AMOUR! text,
   then `finishLevel()` shows the LEVEL COMPLETE panel. EU-level sprites:
   `EU_FLAG_MAP`, `PAPERWORK_MAP`, `HEART_MAP` (pixel maps like the powerups).
+  The EU level also swaps the skyline: `drawAtomium()` (procedural spheres +
+  tubes, EU flag on top) replaces `drawEiffel()`, the sky gradient and curb
+  turn EU-blue in `drawBackground()`/`drawGround()`, and EU flags are drawn
+  on far/mid rooftops and lampposts (`flag` properties from `fillLayer()`).
 
 Test hooks are exposed on `window.__chonck` (state snapshots, spawning,
 jump/pause controls) for automated playtesting.
