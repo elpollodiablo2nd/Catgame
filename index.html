@@ -259,6 +259,15 @@ button:active { transform: translateY(6px); box-shadow: 0 0 0 var(--ink); }
 .hiscores tr.me td { background: rgba(255,216,0,0.4); }
 .level-btn { display: block; width: 100%; margin: 10px 0; }
 .level-desc { font-size: 0.75rem; }
+#dialogue { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; background: linear-gradient(rgba(11,7,20,0) 55%, rgba(11,7,20,0.55)); }
+#dialogue.hidden { display: none; }
+.dlg-portraits { display: flex; justify-content: space-between; width: 100%; padding: 0 16px; margin-bottom: -10px; }
+.dlg-portrait { width: 96px; height: 96px; image-rendering: pixelated; filter: brightness(0.45); transition: filter 0.15s, transform 0.15s; }
+.dlg-portrait.speaking { filter: brightness(1); transform: translateY(-6px); }
+#dlg-box { background: var(--cream); color: var(--ink); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--m-red), 6px 6px 0 4px var(--ink); margin: 0 14px 14px; padding: 12px 16px; width: min(560px, calc(100% - 28px)); min-height: 96px; text-align: left; }
+#dlg-name { font-family: 'Press Start 2P', monospace; font-size: 0.6rem; color: var(--m-orange-dark); margin-bottom: 8px; }
+#dlg-text { font-size: 1.05rem; line-height: 1.4; min-height: 2.8em; }
+#dlg-next { font-family: 'Press Start 2P', monospace; font-size: 0.55rem; text-align: right; opacity: 0.75; animation: blink 0.8s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 
 .hints { text-align: center; font-size: 1.1rem; opacity: 0.9; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
@@ -291,6 +300,8 @@ footer a { color: var(--m-orange); }
 
 @media (max-width: 820px), (max-height: 500px), (pointer: coarse) {
     #overlay { position: fixed; z-index: 100; padding: 14px 10px; }
+    #dialogue { position: fixed; z-index: 100; }
+    .dlg-portrait { width: 72px; height: 72px; }
 }
 @media (max-width: 640px) {
     body { padding-left: 6px; padding-right: 6px; }
@@ -397,6 +408,7 @@ footer a { color: var(--m-orange); }
           <button class="btn-big" id="btn-start">START</button>
           <p style="margin-top:6px;">Level: <b id="menu-level">Endless</b></p>
           <button class="btn-alt" id="btn-levels">SELECT LEVEL</button>
+          <button class="btn-alt" id="btn-story">STORY MODE</button>
           <p style="margin-top:10px;">Best: <b id="menu-best">0</b></p>
           <div class="hiscores" id="menu-hiscores"></div>
         </div>
@@ -428,6 +440,17 @@ footer a { color: var(--m-orange); }
           <div class="hiscores" id="over-hiscores"></div>
           <button class="btn-big" id="btn-restart">RUN AGAIN</button>
           <button class="btn-alt" id="btn-menu">MENU</button>
+        </div>
+      </div>
+      <div id="dialogue" class="hidden">
+        <div class="dlg-portraits">
+          <canvas class="dlg-portrait" id="dlg-left" width="96" height="96"></canvas>
+          <canvas class="dlg-portrait" id="dlg-right" width="96" height="96"></canvas>
+        </div>
+        <div id="dlg-box">
+          <div id="dlg-name"></div>
+          <div id="dlg-text"></div>
+          <div id="dlg-next">▼ TAP / SPACE</div>
         </div>
       </div>
     </div>
@@ -552,9 +575,137 @@ const HEART_MAP = [
   "...#...",
 ];
 
+const SERVER_PAL = { D: '#1A2E44', d: '#0E1A2C', g: '#5AFFB0', y: '#FFD800', b: '#5AA0FF', v: '#24405E', S: '#4A3B63' };
+const SERVER_MAP = [
+  ".DDDDDDDDDDDDDDDDDD.",
+  ".DddddddddddddddddD.",
+  ".Dd.g.b.g.y.b.g.y.dD",
+  ".DdvvvvvvvvvvvvvvvdD",
+  ".Dd.b.g.y.g.b.g.y.dD",
+  ".DdvvvvvvvvvvvvvvvdD",
+  ".Dd.g.y.b.g.y.b.g.dD",
+  ".DdvvvvvvvvvvvvvvvdD",
+  ".Dd.y.b.g.y.g.b.y.dD",
+  ".DdvvvvvvvvvvvvvvvdD",
+  ".Dd.b.g.y.b.g.y.b.dD",
+  ".DdvvvvvvvvvvvvvvvdD",
+  ".Dd.g.y.g.b.y.g.b.dD",
+  ".DdvvvvvvvvvvvvvvvdD",
+  ".Dd.y.b.y.g.b.y.g.dD",
+  ".DdvvvvvvvvvvvvvvvdD",
+  ".Dd.b.g.b.y.g.b.y.dD",
+  ".DdvvvvvvvvvvvvvvvdD",
+  ".Dd.g.y.g.y.b.g.y.dD",
+  ".DdvvvvvvvvvvvvvvvdD",
+  ".Dd.b.y.g.b.y.g.b.dD",
+  ".DdvvvvvvvvvvvvvvvdD",
+  ".Dd.g.b.y.g.y.b.g.dD",
+  ".DddddddddddddddddD.",
+  ".DDDDDDDDDDDDDDDDDD.",
+  "..SSSSSSSSSSSSSSSS..",
+];
+const EAGLE_PAL = { W: '#FFFAEB', K: '#171722', Y: '#FFD800', y: '#FFAF00', R: '#E10500', B: '#2A5FD0', S: '#FFFAEB', s: '#FFD800' };
+const EAGLE_MAP = [
+  ".......WWWWW..........",
+  ".....WWWWWWWWW........",
+  "....WWWWWWWWWWW.......",
+  "....WWKWWWWKWW........",
+  "....WWKWWWWKWW........",
+  "..YYWWWWWWWWWW........",
+  ".YYYYyWWWWWWW.........",
+  "..YYY..WWWWW..........",
+  ".......WWWW...........",
+  ".......WWWW...........",
+  "....BBBBBBBBBBBBBBBB..",
+  "....BsBsBsBsBsBsBsB...",
+  "....BBBBBBBBBBBBBBBB..",
+  "....RRRRRRRRRRRRRRRR..",
+  "....SSSSSSSSSSSSSSSS..",
+  "....RRRRRRRRRRRRRRRR..",
+  "....SSSSSSSSSSSSSSSS..",
+  "....RRRRRRRRRRRRRRRR..",
+  "....SSSSSSSSSSSSSSSS..",
+  "....RRRRRRRRRRRRRRRR..",
+  ".....SSSSSSSSSSSSSS...",
+  "......RRRRRRRRRRRR....",
+  ".......SSSSSSSSSS.....",
+  "........RRRRRRRR......",
+];
+const PANDA_PAL = { W: '#FFFAEB', K: '#171722', N: '#3A2A2A' };
+const PANDA_MAP = [
+  "..KK............KK..",
+  ".KKKK..........KKKK.",
+  ".KKKK..WWWWWW..KKKK.",
+  "..KK.WWWWWWWWWW.KK..",
+  "....WWWWWWWWWWWW....",
+  "...WWKKKKWWKKKKWW...",
+  "...WKKKKKKWKKKKKKW..",
+  "...WKKWWKKWKKWWKKW..",
+  "...WKKWWKKWKKWWKKW..",
+  "...WWKKKKWWKKKKWW...",
+  "....WWWWWWWWWWWW....",
+  "....WWWWWNNWWWWW....",
+  "....WWWWWNNWWWWW....",
+  ".....WWWWWWWWWW.....",
+  "......WWKKKKWW......",
+  ".......WWWWWW.......",
+  "........WWWW........",
+  ".........WW.........",
+  "....................",
+  "....................",
+];
+
 const LEVELS = [
   { id: 'endless', name: 'Endless', desc: 'The classic Paris run — no finish line.', goal: null },
-  { id: 'eu', name: 'EU Quarter', desc: 'Collect 20 mice — then Le Chonk meets l\'amour!', goal: { type: 'mice', count: 20 } },
+  { id: 'eu', name: 'EU Quarter', desc: 'Collect 20 mice — then Le Chonk meets l\'amour!', goal: { type: 'mice', count: 20 }, title: 'CHAPTER 2 — CUT THE RED TAPE' },
+  { id: 'paris', name: 'Paris', desc: 'Where it all begins.', goal: { type: 'mice', count: 15 }, storyOnly: true, title: 'CHAPTER 1 — PARIS' },
+  { id: 'compute', name: 'Compute Desert', desc: 'Secure the servers.', goal: { type: 'mice', count: 25 }, storyOnly: true, title: 'CHAPTER 3 — THE COMPUTE DESERT' },
+  { id: 'final', name: 'Final Battle', desc: 'Stomp the distillation attack.', goal: { type: 'boss' }, storyOnly: true, title: 'CHAPTER 4 — THE FINAL BATTLE' },
+];
+const STORY = ['paris', 'eu', 'compute', 'final'];
+const BOSS_W = 60, BOSS_H = 60, EXTRACT_TIME = 2.2;
+
+const DLG_NAMES = { chonk: 'LE CHONK', white: 'MINETTE', catcatcher: 'THE CATCATCHER', eagle: 'UNCLE SAM', panda: 'PANDA', bureaucrat: 'THE BUREAUCRAT', altman: 'SAM ALTMAN' };
+const QUEST_DIALOGUE = [
+  { who: 'white', text: 'Le Chonk! There you are. I have been waiting.' },
+  { who: 'chonk', text: 'Minette! You are... white? And fabulous?' },
+  { who: 'white', text: 'Focus, handsome. The EU AI industry is in trouble.' },
+  { who: 'white', text: 'Red tape everywhere, no compute, and the Americans and Chinese are lapping us.' },
+  { who: 'chonk', text: 'So... I should run faster?' },
+  { who: 'white', text: 'Exactly! Three trials stand between us and glory. Will you help me?' },
+  { who: 'chonk', text: 'For you, Minette — anything. Let us save Europe!' },
+];
+const EU_END_DIALOGUE = [
+  { who: 'white', text: 'The red tape is cut! Brussels is free!' },
+  { who: 'bureaucrat', text: 'Curse you, cat! My paperwork! My beautiful forms!' },
+  { who: 'chonk', text: 'Sort it out yourself, stamp-head.' },
+  { who: 'white', text: 'One trial down. But we still have no compute...' },
+  { who: 'white', text: 'To the server desert, Le Chonk!' },
+];
+const COMPUTE_END_DIALOGUE = [
+  { who: 'white', text: 'The servers are ours! Compute secured!' },
+  { who: 'chonk', text: 'My paws are full of chips. Delicious chips.' },
+  { who: 'altman', text: 'You call that compute? I have seen bigger toasters! Also — have you considered my startup?' },
+  { who: 'white', text: 'Ignore him. One trial left...' },
+  { who: 'white', text: 'The final battle. The American and Chinese models are coming.' },
+  { who: 'chonk', text: 'Then they had better bring snacks. Let us go!' },
+];
+const PRE_BATTLE_DIALOGUE = [
+  { who: 'eagle', text: 'Well, well. The EU sent... a cat.' },
+  { who: 'panda', text: 'A FAT cat. And open-weight, too. Cute.' },
+  { who: 'panda', text: 'I will DISTILL your knowledge, feline. Every trick you know becomes mine!' },
+  { who: 'chonk', text: 'Big talk for a walking server rack.' },
+  { who: 'white', text: 'Le Chonk — when it slams down, jump on its head! Three good stomps and it is over!' },
+  { who: 'chonk', text: 'Stomp the panda. Got it. For Europe!' },
+];
+const VICTORY_DIALOGUE = [
+  { who: 'panda', text: 'My weights! My beautiful weights! You... you stomped me!' },
+  { who: 'eagle', text: 'I felt that from over here. Rematch. Later. Maybe.' },
+  { who: 'chonk', text: 'Distillation denied. Knowledge stays in Europe.' },
+  { who: 'white', text: 'You did it! Three trials, one very flat panda — the EU AI industry is saved!' },
+  { who: 'white', text: 'And I could not have done it without you, Le Chonk.' },
+  { who: 'chonk', text: 'Same time tomorrow, Minette?' },
+  { who: 'white', text: 'Every day, handsome.' },
 ];
 
 const CAT_SCALE = 2; // integer upscale baked into the offscreen canvas (keeps pixels crisp)
@@ -804,9 +955,11 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
     e.preventDefault();
     if (state === 'playing') queueJump();
+    else if (state === 'dialogue') advanceDialogue();
     else if (state === 'menu' || state === 'gameover') startGame();
   } else if (e.code === 'Enter') {
-    if (state === 'menu' || state === 'gameover') startGame();
+    if (state === 'dialogue') advanceDialogue();
+    else if (state === 'menu' || state === 'gameover') startGame();
     else if (state === 'paused') togglePause();
   } else if (e.code === 'KeyP' || e.code === 'Escape') {
     if (state === 'playing' || state === 'paused') togglePause();
@@ -817,12 +970,16 @@ window.addEventListener('keydown', (e) => {
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (state === 'playing') queueJump();
+  else if (state === 'dialogue') advanceDialogue();
 });
 
 // ---------- Game state ----------
 let state = 'menu'; // menu | playing | paused | caught | romance | gameover
 let game = null;
 let selectedLevel = 'endless';
+let storyChapter = 0, storyDone = false;
+try { const s = JSON.parse(localStorage.getItem('chonk_story') || '{}'); storyChapter = s.ch | 0; storyDone = !!s.done; } catch (e) {}
+let dlg = null;
 let levelsDone = {};
 try { levelsDone = JSON.parse(localStorage.getItem('chonk_levels') || '{}'); } catch (e) { levelsDone = {}; }
 let best = 0;
@@ -838,16 +995,22 @@ const STARS = Array.from({ length: 46 }, () => ({
   p: Math.random() * Math.PI * 2, s: Math.random() < 0.15 ? 2 : 1,
 }));
 
+function makeBoss() {
+  return { x: W + 70, y: GROUND_Y - BOSS_H, homeX: W - 90, landX: 175, hp: 3, state: 'enter', t: 0, stun: 0, fromX: 0, vx: 0, vy: 0, rot: 0, defeated: false, defeatedT: 0 };
+}
+
 function newGame(levelId = 'endless') {
   const level = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
   return {
     t: 0, distance: 0, score: 0, mouseCount: 0,
     level, romanceT: 0, whiteCatX: W + 40,
+    story: false, chapter: 0, chapterTitle: '', endingT: 0, endingBanner: '', distillPct: 0,
+    boss: levelId === 'final' ? makeBoss() : null,
     speed: BASE_SPEED, timeScale: 1,
     player: {
       y: GROUND_Y, vy: 0, onGround: true, jumps: 0,
       frame: 0, stumble: 0, invuln: 0, shield: 0,
-      baguette: 0, squash: 0,
+      baguette: 0, squash: 0, extractT: 0,
     },
     cat: { x: CAT_START_X, speed: 0 },
     obstacles: [], mice: [], powerups: [], particles: [], floaters: [],
@@ -904,6 +1067,14 @@ function fillLayer(layer, kind) {
 function spawnPattern(g) {
   const r = Math.random();
   const spawnX = W + 30;
+  if (g.level && g.level.id === 'final') {
+    const n = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      g.mice.push({ x: spawnX + i * 22, y: GROUND_Y - 12 - (Math.random() < 0.3 ? 34 : 0), golden: Math.random() < 0.07, bob: Math.random() * 6.28, got: false });
+    }
+    g.spawnIn = g.speed * (0.8 + Math.random() * 0.5);
+    return;
+  }
   if (r < 0.46) {
     // mouse line or arc
     const n = 3 + Math.floor(Math.random() * 3);
@@ -945,12 +1116,13 @@ function spawnPattern(g) {
 function pickObstacle(g, smallOnly = false) {
   const all = smallOnly ? ['hydrant', 'bags', 'trashcan'] : ['trashcan', 'bench', 'hydrant', 'bike', 'cafe', 'bags'];
   if (g.level && g.level.id === 'eu') all.push('paperwork', 'paperwork');
+  if (g.level && g.level.id === 'compute') all.push('server', 'server');
   return all[Math.floor(Math.random() * all.length)];
 }
 function makeObstacle(type, x) {
   const dims = {
     trashcan: { w: 20, h: 26 }, bench: { w: 36, h: 16 }, hydrant: { w: 14, h: 22 },
-    bike: { w: 34, h: 22 }, cafe: { w: 28, h: 24 }, bags: { w: 28, h: 15 }, paperwork: { w: 20, h: 14 },
+    bike: { w: 34, h: 22 }, cafe: { w: 28, h: 24 }, bags: { w: 28, h: 15 }, paperwork: { w: 20, h: 14 }, server: { w: 20, h: 26 },
   }[type];
   return { type, x, y: GROUND_Y - dims.h, w: dims.w, h: dims.h, hit: false };
 }
@@ -1098,9 +1270,16 @@ function update(dtReal) {
   if (g.hintT > 0) g.hintT -= dtReal;
 
   // gravity & jump
-  if (Input.jumpQueued) { doJump(g); Input.jumpQueued = false; }
-  p.vy += GRAVITY * dt;
-  p.y += p.vy * dt;
+  if (p.extractT > 0) {
+    p.extractT -= dt;
+    p.y = GROUND_Y; p.vy = 0; p.onGround = true; p.jumps = 0;
+    Input.jumpQueued = false;
+    if (p.extractT <= 0) { p.stumble = 0.5; p.invuln = 1.5; }
+  } else {
+    if (Input.jumpQueued) { doJump(g); Input.jumpQueued = false; }
+    p.vy += GRAVITY * dt;
+    p.y += p.vy * dt;
+  }
   if (p.y >= GROUND_Y) {
     if (!p.onGround && p.vy > 120) {
       burst(g, PLAYER_X - 4, GROUND_Y - 2, '#8a7ba8', 4, 30, 120);
@@ -1124,12 +1303,14 @@ function update(dtReal) {
 
   // catcatcher
   const cat = g.cat;
-  if (g.graceT > 0) {
-    g.graceT -= dt;
-  } else {
-    const target = Math.min(15, 5 + g.t * 0.22);
-    cat.speed += (target - cat.speed) * Math.min(1, dt * 0.8);
-    cat.x += cat.speed * dt;
+  if (!g.boss) {
+    if (g.graceT > 0) {
+      g.graceT -= dt;
+    } else {
+      const target = Math.min(15, 5 + g.t * 0.22);
+      cat.speed += (target - cat.speed) * Math.min(1, dt * 0.8);
+      cat.x += cat.speed * dt;
+    }
   }
 
   // spawning
@@ -1159,12 +1340,14 @@ function update(dtReal) {
     if (!pu.got && aabb(pb, { x: pu.x - 4, y: pu.y - 4, w: 24, h: 24 })) collectPowerup(g, pu);
   }
 
+  if (g.boss) { updateBoss(g, dt); if (state !== 'playing') return; }
   if (g.level.goal && g.level.goal.type === 'mice' && g.mouseCount >= g.level.goal.count) {
-    startRomance();
+    if (g.story && g.chapter > 0) storyGoalReached(g);
+    else startRomance();
     return;
   }
 
-  if (cat.x >= CAT_CAUGHT_X) {
+  if (!g.boss && cat.x >= CAT_CAUGHT_X) {
     gameOver('The Catcatcher got him!');
     return;
   }
@@ -1201,13 +1384,23 @@ function aabb(a, b) {
 // ---------- Drawing: background ----------
 function drawBackground(g) {
   // sky
-  const eu = g.level && g.level.id === 'eu';
+  const lvl = g.level ? g.level.id : 'endless';
   const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-  if (eu) {
+  if (lvl === 'eu') {
     sky.addColorStop(0, '#060B1C');
     sky.addColorStop(0.55, '#0E1A3A');
     sky.addColorStop(0.85, '#1C2F5E');
     sky.addColorStop(1, '#3A4E86');
+  } else if (lvl === 'compute') {
+    sky.addColorStop(0, '#04121A');
+    sky.addColorStop(0.55, '#0A2430');
+    sky.addColorStop(0.85, '#123A4A');
+    sky.addColorStop(1, '#1E5A6A');
+  } else if (lvl === 'final') {
+    sky.addColorStop(0, '#1A0608');
+    sky.addColorStop(0.55, '#3A0E14');
+    sky.addColorStop(0.85, '#5A1A1E');
+    sky.addColorStop(1, '#8A3A2A');
   } else {
     sky.addColorStop(0, '#0B0714');
     sky.addColorStop(0.55, '#1E1133');
@@ -1219,7 +1412,8 @@ function drawBackground(g) {
   // horizon glow
   const glow = ctx.createLinearGradient(0, GROUND_Y - 26, 0, GROUND_Y);
   glow.addColorStop(0, 'rgba(255,130,5,0)');
-  glow.addColorStop(1, eu ? 'rgba(90,140,255,0.22)' : 'rgba(255,130,5,0.28)');
+  const glowCol = lvl === 'eu' ? 'rgba(90,140,255,0.22)' : lvl === 'compute' ? 'rgba(90,255,200,0.16)' : lvl === 'final' ? 'rgba(255,60,40,0.25)' : 'rgba(255,130,5,0.28)';
+  glow.addColorStop(1, glowCol);
   ctx.fillStyle = glow;
   ctx.fillRect(0, GROUND_Y - 26, W, 26);
 
@@ -1246,6 +1440,20 @@ function drawBackground(g) {
   drawLamps(g);
 }
 
+function drawRack(x, y, w, h, t) {
+  R('#0E1A2C', x, y, w, h);
+  R('#1A2E44', x, y, w, 2);
+  const cols = Math.max(2, Math.floor((w - 6) / 8)), rows = Math.max(3, Math.floor((h - 8) / 7));
+  for (let r = 0; r < rows; r++) {
+    R('#24405E', x + 2, y + 5 + r * 7, w - 4, 1);
+    for (let c = 0; c < cols; c++) {
+      const on = Math.sin(t * 3 + r * 2.1 + c * 1.7) > 0;
+      const col = (r + c) % 3 === 0 ? '#FFD800' : on ? '#5AFFB0' : '#1E3A2A';
+      R(col, x + 4 + c * 8, y + 3 + r * 7, 2, 2);
+    }
+  }
+}
+
 function drawFarLayer(g) {
   const layer = g.layers.far;
   const off = layer.offset;
@@ -1254,8 +1462,9 @@ function drawFarLayer(g) {
   for (let k = -1; k <= 1; k++) {
     const ex = ex0 + k * EIFFEL_SPAN;
     if (ex > -120 && ex < W + 120) {
-      if (g.level && g.level.id === 'eu') drawAtomium(ex, GROUND_Y - 6);
-      else drawEiffel(ex, GROUND_Y - 6);
+      const lid = g.level ? g.level.id : 'endless';
+      if (lid === 'eu') drawAtomium(ex, GROUND_Y - 6);
+      else if (lid !== 'compute' && lid !== 'final') drawEiffel(ex, GROUND_Y - 6);
     }
   }
   if (off > g.eiffelAt + EIFFEL_SPAN - W) g.eiffelAt += EIFFEL_SPAN;
@@ -1264,6 +1473,7 @@ function drawFarLayer(g) {
     const x = b.x - off;
     if (x > W + 40 || x + b.w < -40) continue;
     const y = GROUND_Y - 6 - b.h;
+    if (g.level && g.level.id === 'compute') { drawRack(x, y, b.w, b.h, g.t); continue; }
     R('#1B1030', x, y, b.w, b.h);
     if (b.roof) { // mansard roof
       R('#1B1030', x + 3, y - 5, b.w - 6, 5);
@@ -1355,6 +1565,7 @@ function drawMidLayer(g) {
     const x = b.x - off;
     if (x > W + 50 || x + b.w < -50) continue;
     const y = GROUND_Y - b.h;
+    if (g.level && g.level.id === 'compute') { drawRack(x, y, b.w, b.h, g.t); continue; }
     R('#251640', x, y, b.w, b.h);
     R('#2E1C4E', x, y, b.w, 3); // roofline highlight
     if (b.chimney) {
@@ -1382,7 +1593,8 @@ function drawGround(g) {
   // street base
   R('#241B35', 0, GROUND_Y, W, H - GROUND_Y);
   // curb
-  R(g.level && g.level.id === 'eu' ? '#3A4E86' : '#4A3B63', 0, GROUND_Y, W, 3);
+  const lid = g.level ? g.level.id : 'endless';
+  R(lid === 'eu' ? '#3A4E86' : lid === 'compute' ? '#1E4A5A' : lid === 'final' ? '#6A2A2A' : '#4A3B63', 0, GROUND_Y, W, 3);
   R('#150C24', 0, GROUND_Y + 3, W, 2);
   // cobblestones (two staggered rows, scroll with distance)
   const stoneW = 22, stoneH = 9;
@@ -1503,6 +1715,14 @@ function drawCatSprite(g) {
 function drawMouse(m, g) {
   const y = m.y + Math.sin(m.bob) * 1.5;
   const x = m.x;
+  if (g.level && g.level.id === 'compute' && !m.golden) {
+    R('#2E7D4F', x - 2, y - 2, 12, 9);
+    R('#1E5A38', x - 2, y + 5, 12, 2);
+    R('#FFD800', x + 1, y + 1, 6, 4);
+    R('#C8C8DE', x - 4, y, 2, 2); R('#C8C8DE', x + 10, y, 2, 2);
+    R('#C8C8DE', x - 4, y + 4, 2, 2); R('#C8C8DE', x + 10, y + 4, 2, 2);
+    return;
+  }
   const body = m.golden ? COL.yellow : '#9A8FA8';
   const dark = m.golden ? '#FFAF00' : '#6E6478';
   const pink = m.golden ? '#FFF3B0' : '#E8A0B4';
@@ -1602,6 +1822,10 @@ function drawObstacle(o) {
       drawMap(PAPERWORK_MAP, PAPERWORK_PAL, x, y);
       break;
     }
+    case 'server': {
+      drawMap(SERVER_MAP, SERVER_PAL, x, y);
+      break;
+    }
   }
 }
 
@@ -1691,7 +1915,35 @@ function drawPowerup(pu, g) {
   }
 }
 
+function drawDistillCapture(g) {
+  const t = g.captureT;
+  const p = g.player;
+  ctx.fillStyle = 'rgba(90,160,255,0.25)';
+  ctx.fillRect(PLAYER_X - 16, 0, 32, p.y - 20);
+  ctx.strokeStyle = 'rgba(90,160,255,0.9)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(PLAYER_X, 0);
+  ctx.lineTo(PLAYER_X, p.y - 20);
+  ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    const k = (t * 1.5 + i * 0.125) % 1;
+    const py = p.y - 24 - k * (p.y - 30);
+    const px = PLAYER_X + Math.sin(k * 12 + i * 2) * 10;
+    R(i % 2 ? '#5AA0FF' : '#FFD800', px, py, 2, 2);
+  }
+  const pct = Math.min(100, Math.floor((t / 2.2) * 100));
+  ctx.font = '10px "Press Start 2P", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#000';
+  ctx.fillText('DISTILLING... ' + pct + '%', W / 2 + 2, 62);
+  ctx.fillStyle = '#5AA0FF';
+  ctx.fillText('DISTILLING... ' + pct + '%', W / 2, 60);
+  ctx.textAlign = 'left';
+}
+
 function drawCapture(g) {
+  if (g.level && g.level.id === 'final') { drawDistillCapture(g); return; }
   const t = g.captureT;
   const p = g.player;
   const drop = Math.min(1, Math.max(0, (t - 0.25) / 0.45));
@@ -1856,10 +2108,27 @@ function draw() {
     for (const m of g.mice) drawMouse(m, g);
     for (const o of g.obstacles) drawObstacle(o);
     for (const pu of g.powerups) drawPowerup(pu, g);
-    drawCatcatcher(g);
+    if (!g.boss) {
+      const lid = g.level ? g.level.id : 'endless';
+      if (lid === 'eu') drawBureaucrat(g);
+      else if (lid === 'compute') drawAltman(g);
+      else drawCatcatcher(g);
+    }
+    if (g.boss) drawBoss(g);
     drawCatSprite(g);
+    if (g.player.extractT > 0) drawExtraction(g);
     if (state === 'caught') drawCapture(g);
     if (state === 'romance') drawRomance(g);
+    if (state === 'ending') drawEnding(g);
+    if (g.boss && !g.boss.defeated) {
+      ctx.font = '7px "Press Start 2P", monospace';
+      ctx.fillStyle = '#000';
+      ctx.fillText('DISTILLED ' + g.distillPct + '%', 9, 15);
+      ctx.fillStyle = g.distillPct >= 67 ? COL.red : '#5AA0FF';
+      ctx.fillText('DISTILLED ' + g.distillPct + '%', 8, 14);
+      R('#171722', 8, 18, 62, 5);
+      R(g.distillPct >= 67 ? COL.red : '#5AA0FF', 9, 19, 60 * g.distillPct / 100, 3);
+    }
     drawEffects(g);
     // slow-mo tint
     if (g.slowmo > 0) {
@@ -1882,6 +2151,17 @@ function draw() {
       ctx.fillStyle = COL.yellow;
       ctx.fillText(hintText, hintX, 83);
       ctx.globalAlpha = 1;
+    }
+    if (g.story && g.chapterTitle && g.t < 2.6 && state === 'playing') {
+      ctx.font = '9px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.globalAlpha = Math.min(1, 2.6 - g.t);
+      ctx.fillStyle = '#000';
+      ctx.fillText(g.chapterTitle, W / 2 + 2, 42);
+      ctx.fillStyle = COL.yellow;
+      ctx.fillText(g.chapterTitle, W / 2, 40);
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'left';
     }
   } else {
     // menu backdrop: simple night sky
@@ -1947,16 +2227,23 @@ function updateHUD(dt) {
   hudTick = 0;
   const g = game;
   hud.score.textContent = Math.floor(g.score).toString();
-  hud.mice.textContent = g.level.goal ? g.mouseCount + '/' + g.level.goal.count : g.mouseCount.toString();
+  hud.mice.textContent = g.level.goal && g.level.goal.type === 'mice' ? g.mouseCount + '/' + g.level.goal.count : g.mouseCount.toString();
   hud.dist.textContent = Math.floor(g.distance / 10) + 'm';
   hud.speed.textContent = 'x' + (g.speed / BASE_SPEED).toFixed(1);
   const danger = Math.max(0, Math.min(1, (g.cat.x - CAT_START_X) / (CAT_CAUGHT_X - CAT_START_X)));
-  hud.dangerFill.style.width = (danger * 100).toFixed(0) + '%';
-  hud.dangerCat.style.left = (danger * 100).toFixed(0) + '%';
-  const high = danger > 0.66;
-  hud.dangerBar.classList.toggle('high', high);
-  hud.dangerPct.textContent = danger > 0.85 ? 'HE\'S ON YOU!' : danger > 0.66 ? 'CLOSE!' : danger > 0.33 ? 'NEAR' : 'CALM';
-  hud.dangerPct.style.color = high ? 'var(--m-red)' : 'var(--cream)';
+  if (g.boss) {
+    hud.dangerFill.style.width = g.distillPct + '%';
+    hud.dangerPct.textContent = 'DISTILLED ' + g.distillPct + '%';
+    hud.dangerBar.classList.toggle('high', g.distillPct >= 67);
+    hud.dangerPct.style.color = g.distillPct >= 67 ? 'var(--m-red)' : 'var(--cream)';
+  } else {
+    hud.dangerFill.style.width = (danger * 100).toFixed(0) + '%';
+    hud.dangerCat.style.left = (danger * 100).toFixed(0) + '%';
+    const high = danger > 0.66;
+    hud.dangerBar.classList.toggle('high', high);
+    hud.dangerPct.textContent = danger > 0.85 ? 'HE\'S ON YOU!' : danger > 0.66 ? 'CLOSE!' : danger > 0.33 ? 'NEAR' : 'CALM';
+    hud.dangerPct.style.color = high ? 'var(--m-red)' : 'var(--cream)';
+  }
 
   // powerup chips
   const p = g.player;
@@ -1984,11 +2271,22 @@ function showPanel(name) {
   hud.root.classList.toggle('visible', state === 'playing' || state === 'paused');
 }
 
-function startGame() {
+function startGame(levelId, chap) {
   if (gateActive()) return;
   Audio.unlock();
   Audio.sfx('click');
-  game = newGame(selectedLevel);
+  const sid = levelId || (game && game.story ? game.level.id : selectedLevel);
+  const sch = chap !== undefined ? chap : (game && game.story ? game.chapter : -1);
+  game = newGame(sid);
+  if (sch >= 0) {
+    game.story = true;
+    game.chapter = sch;
+    const lvl = LEVELS.find((l) => l.id === sid);
+    game.chapterTitle = (lvl && lvl.title) || '';
+    game.hintT = 0;
+  }
+  dlg = null;
+  $('dialogue').classList.add('hidden');
   fillLayer(game.layers.far, 'far');
   fillLayer(game.layers.mid, 'mid');
   fillLayer(game.layers.lamps, 'lamps');
@@ -2066,16 +2364,14 @@ function drawRomance(g) {
 }
 
 function finishLevel() {
-  state = 'gameover';
   const g = game;
-  const finalScore = Math.floor(g.score);
-  const isBest = finalScore > best;
-  if (isBest) {
-    best = finalScore;
-    try { localStorage.setItem('chonck_best', String(best)); } catch (e) {}
+  const { finalScore, isBest, entry } = recordRun(g);
+  if (g.story) {
+    if (g.chapter === 0) { startDialogue(QUEST_DIALOGUE, () => beginChapter(1)); return; }
+    storyGoalReached(g);
+    return;
   }
-  levelsDone[g.level.id] = true;
-  try { localStorage.setItem('chonk_levels', JSON.stringify(levelsDone)); } catch (e) {}
+  state = 'gameover';
   $('over-title').textContent = 'LEVEL COMPLETE!';
   $('over-title').classList.remove('red-solid');
   $('over-reason').textContent = g.overReason;
@@ -2084,11 +2380,399 @@ function finishLevel() {
   $('final-dist').textContent = Math.floor(g.distance / 10) + 'm';
   $('final-best').textContent = best;
   $('new-best').classList.toggle('hidden', !isBest);
-  const entry = saveHiscore(finalScore, g.mouseCount, g.level.id);
   renderHiscores($('over-hiscores'), entry, g.level.id);
   showPanel('over');
   hud.root.classList.remove('visible');
   updateMenuLevel();
+}
+
+function updateBoss(g, dt) {
+  const b = g.boss;
+  const p = g.player;
+  b.t += dt;
+  if (b.defeated) {
+    b.defeatedT += dt;
+    b.x += b.vx * dt; b.y += b.vy * dt; b.vy += GRAVITY * 0.6 * dt; b.rot += dt * 5;
+    if (b.defeatedT > 1.5) storyGoalReached(g);
+    return;
+  }
+  if (b.state === 'enter') {
+    b.x -= 120 * dt;
+    if (b.x <= b.homeX) { b.x = b.homeX; b.state = 'idle'; b.t = 0; }
+  } else if (b.state === 'idle') {
+    if (b.t > 1.6) { b.state = 'crouch'; b.t = 0; }
+  } else if (b.state === 'crouch') {
+    if (b.t > 0.55) { b.state = 'leap'; b.t = 0; b.fromX = b.x; Audio.sfx('jump'); }
+  } else if (b.state === 'leap') {
+    const k = Math.min(1, b.t / 0.9);
+    b.x = b.fromX + (b.landX - b.fromX) * k;
+    b.y = GROUND_Y - BOSS_H - Math.sin(k * Math.PI) * 90;
+    if (k >= 1) { b.state = 'walk'; b.t = 0; b.y = GROUND_Y - BOSS_H; g.shake = 0.2; Audio.sfx('hit'); }
+  } else if (b.state === 'walk') {
+    b.x -= 70 * dt;
+    if (b.x < PLAYER_X - 100) { b.state = 'return'; b.t = 0; b.fromX = b.x; }
+  } else if (b.state === 'stun') {
+    b.stun -= dt;
+    if (b.stun <= 0) { b.state = 'return'; b.t = 0; b.fromX = b.x; }
+  } else if (b.state === 'return') {
+    const k = Math.min(1, b.t / 0.8);
+    b.x = b.fromX + (b.homeX - b.fromX) * k;
+    b.y = GROUND_Y - BOSS_H - Math.sin(k * Math.PI) * 70;
+    if (k >= 1) { b.state = 'idle'; b.t = 0; b.y = GROUND_Y - BOSS_H; }
+  }
+  const pb = playerBox(p);
+  const bb = { x: b.x + 8, y: b.y + 6, w: BOSS_W - 16, h: BOSS_H - 10 };
+  if (aabb(pb, bb) && p.extractT <= 0) {
+    const stomping = p.vy > 0 && p.y <= b.y + 22 && b.state !== 'stun';
+    if (stomping) {
+      b.hp--;
+      g.score += 150;
+      p.vy = -400; p.onGround = false; p.jumps = Math.max(p.jumps, 1);
+      g.shake = 0.25;
+      burst(g, b.x + BOSS_W / 2, b.y + 8, '#FFFAEB', 10, 90);
+      floater(g, b.x + 10, b.y - 18, 'STOMP!', COL.yellow);
+      Audio.sfx('hit');
+      if (b.hp <= 0) {
+        b.defeated = true; b.defeatedT = 0; b.vx = 170; b.vy = -430; b.rot = 0;
+        floater(g, b.x, b.y - 30, 'DEFEATED!', COL.red);
+        Audio.sfx('gmouse');
+      } else {
+        b.state = 'stun'; b.stun = 1.0; b.t = 0;
+      }
+    } else if ((b.state === 'walk' || b.state === 'leap') && p.invuln <= 0) {
+      p.extractT = EXTRACT_TIME;
+      p.vy = 0; p.y = GROUND_Y; p.onGround = true;
+      g.cat.x = Math.min(CAT_CAUGHT_X + 40, g.cat.x + 24);
+      g.shake = 0.35;
+      g.speed = Math.max(BASE_SPEED, g.speed * 0.85);
+      g.distillPct = Math.min(100, g.distillPct + 34);
+      burst(g, PLAYER_X + 8, p.y - 12, '#c9b8e8', 10, 70);
+      floater(g, PLAYER_X - 24, p.y - 56, 'DISTILLED!', COL.red);
+      Audio.sfx('hit');
+      b.state = 'return'; b.t = 0; b.fromX = b.x;
+      if (g.distillPct >= 100) gameOver('Fully distilled! Your knowledge belongs to the panda now.');
+    }
+  }
+}
+
+function drawBureaucrat(g) {
+  const x = Math.round(g.cat.x), t = g.t;
+  const danger = Math.max(0, Math.min(1, (g.cat.x - CAT_START_X) / (CAT_CAUGHT_X - CAT_START_X)));
+  const step = Math.sin(t * 10);
+  const y = GROUND_Y - Math.abs(step) * 2;
+  R('#2A2A3A', x + 8 + step * 3, y - 14, 6, 14);
+  R('#2A2A3A', x + 20 - step * 3, y - 14, 6, 14);
+  R('#171722', x + 6 + step * 3, y - 3, 9, 3);
+  R('#171722', x + 19 - step * 3, y - 3, 9, 3);
+  R('#3A3A52', x + 6, y - 40, 22, 28);
+  R('#FFFAEB', x + 14, y - 40, 6, 16);
+  R('#E10500', x + 16, y - 38, 3, 12);
+  R('#3A3A52', x + 2, y - 38 + step * 2, 5, 18);
+  R('#3A3A52', x + 27, y - 38 - step * 2, 5, 18);
+  R('#FFFAEB', x - 2, y - 30 + step * 2, 10, 8);
+  R('#B8AEC8', x - 2, y - 27 + step * 2, 10, 1);
+  R('#B8AEC8', x - 2, y - 24 + step * 2, 10, 1);
+  R('#8A5A2A', x + 29, y - 26 - step * 2, 4, 8);
+  R('#E10500', x + 27, y - 19 - step * 2, 8, 4);
+  R('#C98E5F', x + 10, y - 54, 14, 14);
+  R('#6A4A2A', x + 9, y - 54, 3, 8);
+  R('#6A4A2A', x + 22, y - 54, 3, 8);
+  R('#171722', x + 11, y - 49, 5, 4);
+  R('#171722', x + 18, y - 49, 5, 4);
+  R('#171722', x + 16, y - 48, 2, 1);
+  if (danger > 0.55) { R('#171722', x + 11, y - 51, 5, 1); R('#171722', x + 18, y - 51, 5, 1); }
+  R('#7A4A2A', x + 14, y - 43, 6, 2);
+}
+
+function drawAltman(g) {
+  const x = Math.round(g.cat.x), t = g.t;
+  const danger = Math.max(0, Math.min(1, (g.cat.x - CAT_START_X) / (CAT_CAUGHT_X - CAT_START_X)));
+  const step = Math.sin(t * 10);
+  const y = GROUND_Y - Math.abs(step) * 2;
+  R('#2A3A5A', x + 9 + step * 3, y - 16, 6, 16);
+  R('#2A3A5A', x + 19 - step * 3, y - 16, 6, 16);
+  R('#FFFAEB', x + 7 + step * 3, y - 3, 9, 3);
+  R('#FFFAEB', x + 18 - step * 3, y - 3, 9, 3);
+  R('#8A8A96', x + 5, y - 42, 24, 28);
+  R('#6E6E7A', x + 5, y - 42, 24, 4);
+  R('#6E6E7A', x + 8, y - 52, 18, 10);
+  R('#8A8A96', x + 1, y - 40 + step * 2, 5, 18);
+  R('#8A8A96', x + 28, y - 40 - step * 2, 5, 18);
+  R('#E8B98A', x + 1, y - 23 + step * 2, 5, 4);
+  R('#E8B98A', x + 28, y - 23 - step * 2, 5, 4);
+  R('#E8B98A', x + 11, y - 58, 13, 14);
+  R('#3A2A1A', x + 10, y - 60, 15, 5);
+  R('#5AA0FF', x + 13, y - 52, 3, 2);
+  R('#5AA0FF', x + 19, y - 52, 3, 2);
+  R('#7A4A2A', x + 14, y - 46, 7, 1);
+  R('#7A4A2A', x + 20, y - 47, 1, 1);
+  R('#FFFAEB', x + 14, y - 38, 1, 6);
+  R('#FFFAEB', x + 19, y - 38, 1, 6);
+  if (danger > 0.55) { R('#171722', x + 12, y - 54, 4, 1); R('#171722', x + 18, y - 54, 4, 1); }
+}
+
+function drawBoss(g) {
+  const b = g.boss;
+  const bob = b.state === 'idle' ? Math.sin(g.t * 3) * 2 : 0;
+  const crouch = b.state === 'crouch' ? 6 : 0;
+  const x = Math.round(b.x), y = Math.round(b.y + bob + crouch);
+  ctx.save();
+  if (b.defeated) {
+    ctx.translate(x + BOSS_W / 2, y + BOSS_H / 2);
+    ctx.rotate(b.rot);
+    ctx.translate(-BOSS_W / 2, -BOSS_H / 2);
+    drawMap(PANDA_MAP, PANDA_PAL, 0, 0, 3, true, ctx);
+  } else {
+    drawMap(PANDA_MAP, PANDA_PAL, x, y, 3, true, ctx);
+  }
+  ctx.restore();
+  if (b.defeated) return;
+  for (let i = 0; i < 3; i++) {
+    const hx = x + BOSS_W / 2 - 24 + i * 17, hy = y - 16;
+    if (i < b.hp) drawMap(HEART_MAP, HEART_PAL, hx, hy, 2, false, ctx);
+    else drawMap(HEART_MAP, { o: '#4A3B63', '#': '#2A2138' }, hx, hy, 2, false, ctx);
+  }
+  if (b.state === 'crouch') {
+    ctx.font = '8px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.fillText('DISTILL!', x + BOSS_W / 2 + 1, y - 25);
+    ctx.fillStyle = COL.red;
+    ctx.fillText('DISTILL!', x + BOSS_W / 2, y - 26);
+    ctx.textAlign = 'left';
+  }
+  if (b.state === 'stun') {
+    for (let i = 0; i < 3; i++) {
+      const a = g.t * 6 + i * 2.094;
+      R(COL.yellow, x + BOSS_W / 2 + Math.cos(a) * 16 - 1, y - 8 + Math.sin(a) * 4, 3, 3);
+    }
+  }
+}
+
+function drawExtraction(g) {
+  const p = g.player;
+  const frac = 1 - p.extractT / EXTRACT_TIME;
+  ctx.fillStyle = 'rgba(90,160,255,0.15)';
+  ctx.fillRect(PLAYER_X - 14, 0, 28, p.y - 30);
+  ctx.strokeStyle = 'rgba(90,160,255,0.8)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(PLAYER_X, 0);
+  ctx.lineTo(PLAYER_X, p.y - 30);
+  ctx.stroke();
+  R('#171722', PLAYER_X - 22, p.y - 44, 44, 7);
+  R('#5AA0FF', PLAYER_X - 21, p.y - 43, Math.max(0, 42 * frac), 5);
+  ctx.font = '7px "Press Start 2P", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#000';
+  ctx.fillText('EXTRACTING...', PLAYER_X + 1, p.y - 50);
+  ctx.fillStyle = '#5AA0FF';
+  ctx.fillText('EXTRACTING...', PLAYER_X, p.y - 51);
+  ctx.textAlign = 'left';
+}
+
+function recordRun(g) {
+  const finalScore = Math.floor(g.score);
+  const isBest = finalScore > best;
+  if (isBest) {
+    best = finalScore;
+    try { localStorage.setItem('chonck_best', String(best)); } catch (e) {}
+  }
+  levelsDone[g.level.id] = true;
+  try { localStorage.setItem('chonk_levels', JSON.stringify(levelsDone)); } catch (e) {}
+  const entry = saveHiscore(finalScore, g.mouseCount, g.level.id);
+  return { finalScore, isBest, entry };
+}
+
+function storyGoalReached(g) {
+  if (g.chapter === 1) startEnding('RED TAPE CUT!', EU_END_DIALOGUE, () => beginChapter(2));
+  else if (g.chapter === 2) startEnding('COMPUTE SECURED!', COMPUTE_END_DIALOGUE, () => beginChapter(3));
+  else if (g.chapter === 3) startEnding('VICTORY!', VICTORY_DIALOGUE, () => storyComplete());
+}
+
+function startEnding(banner, lines, onDone) {
+  state = 'ending';
+  const g = game;
+  g.endingT = 0;
+  g.endingBanner = banner;
+  g.endingLines = lines;
+  g.endingOnDone = onDone;
+  recordRun(g);
+  const colors = [COL.yellow, COL.red, '#F9A8C4', '#5AA0FF', '#5AFFB0'];
+  for (let i = 0; i < 46; i++) {
+    g.particles.push({ x: Math.random() * W, y: -10 - Math.random() * 40, vx: (Math.random() - 0.5) * 50, vy: 40 + Math.random() * 70, life: 3.5, max: 3.5, color: colors[i % colors.length], size: 2, grav: 25 });
+  }
+  Audio.sfx('gmouse');
+}
+
+function updateEnding(dt) {
+  const g = game;
+  g.endingT += dt;
+  g.t += dt;
+  for (const pt of g.particles) { pt.life -= dt; pt.vy += pt.grav * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; }
+  g.particles = g.particles.filter((pt) => pt.life > 0 && pt.y < H + 12);
+  if (g.endingT >= 2.4) startDialogue(g.endingLines, g.endingOnDone);
+}
+
+function drawEnding(g) {
+  if (g.endingT > 0.3) {
+    ctx.font = '12px "Press Start 2P", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000';
+    ctx.fillText(g.endingBanner, W / 2 + 2, 62);
+    ctx.fillStyle = COL.yellow;
+    ctx.fillText(g.endingBanner, W / 2, 60);
+    ctx.textAlign = 'left';
+  }
+}
+
+function persistStory() {
+  try { localStorage.setItem('chonk_story', JSON.stringify({ ch: storyChapter, done: storyDone })); } catch (e) {}
+}
+
+function beginChapter(n) {
+  storyChapter = n;
+  persistStory();
+  const id = STORY[n];
+  if (n === 3) { startDialogue(PRE_BATTLE_DIALOGUE, () => startGame(id, n)); return; }
+  startGame(id, n);
+}
+
+function startStory() {
+  Audio.unlock();
+  Audio.sfx('click');
+  if (storyDone) { storyDone = false; storyChapter = 0; persistStory(); }
+  beginChapter(storyChapter);
+}
+
+function storyComplete() {
+  storyDone = true;
+  storyChapter = STORY.length;
+  persistStory();
+  state = 'gameover';
+  const g = game;
+  if (g) g.story = false;
+  $('over-title').textContent = 'THE END!';
+  $('over-title').classList.remove('red-solid');
+  $('over-reason').textContent = 'The EU AI industry is saved — and Le Chonk found l\'amour.';
+  $('final-score').textContent = g ? Math.floor(g.score) : 0;
+  $('final-mice').textContent = g ? g.mouseCount : 0;
+  $('final-dist').textContent = g ? Math.floor(g.distance / 10) + 'm' : '0m';
+  $('final-best').textContent = best;
+  $('new-best').classList.add('hidden');
+  if (g) renderHiscores($('over-hiscores'), null, g.level.id);
+  showPanel('over');
+  hud.root.classList.remove('visible');
+  updateMenuLevel();
+}
+
+function drawPortrait(cv, who) {
+  const c = cv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  c.clearRect(0, 0, cv.width, cv.height);
+  if (who === 'chonk' || who === 'white') {
+    const map = (who === 'white' ? WHITE_CAT_MAP : CAT_MAP).slice(0, 9);
+    const pal = who === 'white' ? CAT_PAL_WHITE : CAT_PAL;
+    drawMap(map, pal, 5, 20, 5, false, c);
+  } else if (who === 'eagle') {
+    drawMap(EAGLE_MAP, EAGLE_PAL, 4, 0, 4, false, c);
+  } else if (who === 'panda') {
+    drawMap(PANDA_MAP, PANDA_PAL, 8, 8, 4, false, c);
+  } else if (who === 'catcatcher') {
+    R('#14101F', 16, 34, 64, 12, c);
+    R('#14101F', 28, 14, 40, 22, c);
+    R('#C98E5F', 24, 46, 48, 34, c);
+    R('#E10500', 33, 56, 9, 5, c);
+    R('#E10500', 54, 56, 9, 5, c);
+    R('#171722', 36, 57, 4, 3, c);
+    R('#171722', 56, 57, 4, 3, c);
+    R('#FFFAEB', 34, 68, 28, 7, c);
+    R('#171722', 40, 68, 2, 7, c);
+    R('#171722', 48, 68, 2, 7, c);
+    R('#171722', 56, 68, 2, 7, c);
+  } else if (who === 'bureaucrat') {
+    R('#3A3A52', 20, 62, 56, 30, c);
+    R('#FFFAEB', 42, 62, 12, 18, c);
+    R('#E10500', 46, 64, 5, 14, c);
+    R('#C98E5F', 30, 26, 36, 36, c);
+    R('#6A4A2A', 28, 26, 6, 18, c);
+    R('#6A4A2A', 62, 26, 6, 18, c);
+    R('#171722', 34, 40, 12, 9, c);
+    R('#171722', 50, 40, 12, 9, c);
+    R('#171722', 46, 43, 4, 2, c);
+    R('#FFFAEB', 36, 42, 8, 5, c);
+    R('#FFFAEB', 52, 42, 8, 5, c);
+    R('#7A4A2A', 40, 56, 16, 3, c);
+    R('#FFFAEB', 66, 66, 22, 16, c);
+    R('#B8AEC8', 66, 71, 22, 2, c);
+    R('#B8AEC8', 66, 76, 22, 2, c);
+    R('#E10500', 70, 84, 14, 6, c);
+  } else if (who === 'altman') {
+    R('#6E6E7A', 24, 20, 48, 20, c);
+    R('#8A8A96', 18, 58, 60, 34, c);
+    R('#6E6E7A', 18, 58, 60, 6, c);
+    R('#E8B98A', 30, 32, 36, 32, c);
+    R('#3A2A1A', 28, 26, 40, 10, c);
+    R('#5AA0FF', 36, 46, 7, 4, c);
+    R('#5AA0FF', 53, 46, 7, 4, c);
+    R('#7A4A2A', 38, 58, 18, 2, c);
+    R('#7A4A2A', 56, 56, 2, 2, c);
+    R('#FFFAEB', 40, 66, 2, 12, c);
+    R('#FFFAEB', 54, 66, 2, 12, c);
+  }
+}
+
+function startDialogue(lines, onDone) {
+  state = 'dialogue';
+  dlg = { lines, i: 0, shown: 0, onDone, lastOther: 'white' };
+  showPanel(null);
+  hud.root.classList.remove('visible');
+  $('dialogue').classList.remove('hidden');
+  showDialogueLine();
+}
+
+function showDialogueLine() {
+  const line = dlg.lines[dlg.i];
+  if (line.who !== 'chonk') dlg.lastOther = line.who;
+  dlg.shown = 0;
+  $('dlg-name').textContent = DLG_NAMES[line.who] || '';
+  $('dlg-text').textContent = '';
+  $('dlg-next').style.visibility = 'hidden';
+  const left = $('dlg-left'), right = $('dlg-right');
+  drawPortrait(left, 'chonk');
+  drawPortrait(right, dlg.lastOther);
+  left.classList.toggle('speaking', line.who === 'chonk');
+  right.classList.toggle('speaking', line.who !== 'chonk');
+}
+
+function updateDialogue(dt) {
+  if (!dlg) return;
+  const line = dlg.lines[dlg.i];
+  if (dlg.shown < line.text.length) {
+    dlg.shown = Math.min(line.text.length, dlg.shown + dt * 45);
+    $('dlg-text').textContent = line.text.slice(0, Math.floor(dlg.shown));
+    if (dlg.shown >= line.text.length) $('dlg-next').style.visibility = 'visible';
+  }
+}
+
+function advanceDialogue() {
+  if (!dlg) return;
+  const line = dlg.lines[dlg.i];
+  if (dlg.shown < line.text.length) {
+    dlg.shown = line.text.length;
+    $('dlg-text').textContent = line.text;
+    $('dlg-next').style.visibility = 'visible';
+    return;
+  }
+  dlg.i++;
+  if (dlg.i >= dlg.lines.length) {
+    const done = dlg.onDone;
+    dlg = null;
+    $('dialogue').classList.add('hidden');
+    if (done) done();
+  } else {
+    showDialogueLine();
+  }
 }
 
 function gameOver(reason) {
@@ -2098,7 +2782,7 @@ function gameOver(reason) {
   game.netLanded = false;
   game.shake = 0.5;
   const p = game.player;
-  p.stumble = 0; p.invuln = 0; p.baguette = 0; p.shield = 0;
+  p.stumble = 0; p.invuln = 0; p.baguette = 0; p.shield = 0; p.extractT = 0;
   Audio.sfx('caught');
 }
 
@@ -2106,6 +2790,10 @@ function updateCapture(dt) {
   const g = game;
   g.captureT += dt;
   g.t += dt;
+  if (g.level && g.level.id === 'final') {
+    if (g.captureT >= 2.2) finishGameOver();
+    return;
+  }
   if (g.shake > 0) g.shake -= dt;
   g.cat.x = Math.min(CAT_CAUGHT_X + 26, g.cat.x + 70 * dt);
   const p = g.player;
@@ -2170,12 +2858,14 @@ function updateMenuLevel() {
   $('menu-level').textContent = l.name + (levelsDone[l.id] ? ' ★' : '');
   $('menu-best').textContent = levelBest(selectedLevel);
   renderHiscores($('menu-hiscores'), null, selectedLevel);
+  $('btn-story').textContent = storyDone ? 'STORY MODE ★' : storyChapter > 0 ? 'STORY MODE ' + storyChapter + '/4' : 'STORY MODE';
 }
 
 function renderLevelList() {
   const el = $('level-list');
   let html = '';
   for (const l of LEVELS) {
+    if (l.storyOnly) continue;
     html += '<button class="btn-alt level-btn" data-level="' + l.id + '">' + l.name + (levelsDone[l.id] ? ' ★' : '') + '<br><span class="level-desc">' + l.desc + ' Best: ' + levelBest(l.id) + '</span></button>';
   }
   el.innerHTML = html;
@@ -2244,6 +2934,8 @@ function toggleMute() {
 $('btn-start').addEventListener('click', startGame);
 $('btn-levels').addEventListener('click', () => { Audio.unlock(); Audio.sfx('click'); renderLevelList(); showPanel('levels'); });
 $('btn-levels-back').addEventListener('click', () => { Audio.sfx('click'); showPanel('menu'); });
+$('btn-story').addEventListener('click', startStory);
+$('dialogue').addEventListener('pointerdown', (e) => { e.preventDefault(); advanceDialogue(); });
 $('btn-restart').addEventListener('click', startGame);
 $('btn-restart-pause').addEventListener('click', startGame);
 $('btn-resume').addEventListener('click', togglePause);
@@ -2270,6 +2962,10 @@ function frame(t) {
     updateCapture(dtReal);
   } else if (state === 'romance' && game) {
     updateRomance(dtReal);
+  } else if (state === 'ending' && game) {
+    updateEnding(dtReal);
+  } else if (state === 'dialogue') {
+    updateDialogue(dtReal);
   }
   draw();
   requestAnimationFrame(frame);
@@ -2296,6 +2992,7 @@ window.__chonck = {
     return {
       state, score: game.score, mice: game.mouseCount, distance: game.distance,
       level: game.level.id, romanceT: game.romanceT, whiteCatX: game.whiteCatX,
+      story: game.story, chapter: game.chapter, bossHp: game.boss ? game.boss.hp : null, extractT: game.player.extractT, distillPct: game.distillPct,
       speed: game.speed, catX: game.cat.x, playerY: game.player.y,
       onGround: game.player.onGround, shield: game.player.shield,
       baguette: game.player.baguette, slowmo: game.slowmo, stumble: game.player.stumble,
@@ -2314,13 +3011,20 @@ window.__chonck = {
   spawnObstacleAt: (type, x) => { if (game) game.obstacles.push(makeObstacle(type, x)); },
   spawnPowerupAt: (type, x, y) => { if (game) game.powerups.push({ type, x, y, bob: 0, got: false }); },
   setCatX: (x) => { if (game) game.cat.x = x; },
+  _game: () => game,
   setLevel: (id) => { selectedLevel = id; },
   setMice: (n) => { if (game) game.mouseCount = n; },
+  startStory: () => startStory(),
+  beginChapter: (n) => beginChapter(n),
+  advanceDialogue: () => advanceDialogue(),
+  get storyChapter() { return storyChapter; },
+  get storyDone() { return storyDone; },
+  get dlgActive() { return !!dlg; },
   _dbg: () => game ? { catSpeed: +game.cat.speed.toFixed(3), graceT: +game.graceT.toFixed(2), t: +game.t.toFixed(2), catX: +game.cat.x.toFixed(2), timeScale: game.timeScale, levelId: game.level.id, obstacleTypes: game.obstacles.map((o) => o.type), farFlags: game.layers.far.items.filter((b) => b.flag).length, midFlags: game.layers.mid.items.filter((b) => b.flag).length, lampFlags: game.layers.lamps.items.filter((b) => b.flag).length } : null,
   setGrace: (v) => { if (game) game.graceT = v; },
   debugPose: (frame, airborne) => { if (game) { const p = game.player; p.frame = frame; p.onGround = !airborne; p.y = airborne ? GROUND_Y - 46 : GROUND_Y; p.vy = airborne ? -120 : 0; p.stumble = 0; p.invuln = 0; p.baguette = 0; p.shield = 0; } },
   clearEntities: () => { if (game) { game.obstacles = []; game.mice = []; game.powerups = []; game.spawnIn = 1e9; game.powerIn = 1e9; } },
-  clearEffects: () => { if (game) { game.player.baguette = 0; game.player.shield = 0; game.player.invuln = 0; game.player.stumble = 0; game.slowmo = 0; } },
+  clearEffects: () => { if (game) { game.player.baguette = 0; game.player.shield = 0; game.player.invuln = 0; game.player.stumble = 0; game.player.extractT = 0; game.slowmo = 0; } },
 };
 })();
 </script>

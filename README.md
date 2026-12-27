@@ -42,6 +42,28 @@ get a ★.
 | **Endless** | Survive as long as you can | Classic mode — caught by the Catcatcher ends the run |
 | **EU Quarter** | Collect **20 mice** (HUD shows `7/20`) | Brussels makeover: the **Atomium** (with an EU flag on top) replaces the Eiffel tower, the night sky turns EU-blue, EU flags fly on rooftops and lampposts, and red-tape **paperwork** joins the obstacles. At 20 mice the world stops, a white cat with a pink bow runs in from the right, hearts float up, and Le Chonk finds l'amour — then the **LEVEL COMPLETE** panel. |
 
+## Story Mode
+
+**STORY MODE** on the menu runs a 4-chapter story with old-school dialogue
+cutscenes: animal portraits, typewriter text, tap/space to advance, and the
+speaking portrait lights up. Progress saves automatically (`chonk_story`);
+the menu button shows chapter progress and a ★ when complete.
+
+1. **Paris** — collect 15 mice. At the end Le Chonk meets **Minette**, the
+   white cat, who gives him a quest: save the EU AI industry.
+2. **EU Quarter — Cut the Red Tape** — Brussels makeover (Atomium, EU flags,
+   paperwork obstacles) and a **bureaucrat** chaser with a stamp. Collect 20 mice.
+3. **Compute Desert** — server-rack skyline with blinking LEDs, chip mice,
+   server obstacles, and **Sam Altman** in a hoodie on your tail. Collect 25 chips.
+4. **Final Battle** — the Catcatcher is replaced by the **Chinese open-weight
+   model** (a giant panda boss) attacking with distillation. Jump on its head
+   to stomp it (3 stomps to win). Get hit and you are **stuck while it extracts
+   your knowledge** (EXTRACTING... bar); three hits fill the DISTILLED meter and
+   trigger a new distillation capture animation. Win → victory cutscene → **THE END**.
+
+Each level also has its own chaser in regular play: Catcatcher (Paris/Endless),
+bureaucrat (EU Quarter), Sam Altman (Compute Desert).
+
 ## How to play
 
 - **Mice** = points, and each one pushes the Catcatcher back a little.
@@ -101,6 +123,15 @@ get a ★.
   tubes, EU flag on top) replaces `drawEiffel()`, the sky gradient and curb
   turn EU-blue in `drawBackground()`/`drawGround()`, and EU flags are drawn
   on far/mid rooftops and lampposts (`flag` properties from `fillLayer()`).
+- Story mode: `STORY` lists chapter level ids; `beginChapter()`/`startStory()`
+  drive progression (persisted in `chonk_story`). Cutscenes use the `dialogue`
+  state (`startDialogue()`/`advanceDialogue()`/`updateDialogue()`) with
+  `drawPortrait()` portraits and typewriter text, and the `ending` state
+  (`startEnding()`) for banner + confetti transitions. The final boss lives in
+  `updateBoss()`/`drawBoss()` (stomp = jump on its head; hits fill
+  `distillPct` and trigger `drawDistillCapture()`). Per-level chasers:
+  `drawBureaucrat()` (EU), `drawAltman()` (compute), `drawCatcatcher()`
+  (everything else); the boss replaces the chaser in the final level.
 
 Test hooks are exposed on `window.__chonck` (state snapshots, spawning,
 jump/pause controls) for automated playtesting.
