@@ -265,7 +265,9 @@ button:active { transform: translateY(6px); box-shadow: 0 0 0 var(--ink); }
 .dlg-portrait { width: 96px; height: 96px; image-rendering: pixelated; filter: brightness(0.45); transition: filter 0.15s, transform 0.15s; }
 .dlg-portrait.speaking { filter: brightness(1); transform: translateY(-6px); }
 #dlg-box { background: var(--cream); color: var(--ink); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--m-red), 6px 6px 0 4px var(--ink); margin: 0 14px 14px; padding: 12px 16px; width: min(560px, calc(100% - 28px)); min-height: 96px; text-align: left; }
-#dlg-name { font-family: 'Press Start 2P', monospace; font-size: 0.6rem; color: var(--m-orange-dark); margin-bottom: 8px; }
+#dlg-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+#dlg-face { width: 56px; height: 56px; image-rendering: pixelated; border: 3px solid var(--ink); background: #1E1133; flex: none; }
+#dlg-name { font-family: 'Press Start 2P', monospace; font-size: 0.6rem; color: var(--m-orange-dark); }
 #dlg-text { font-size: 1.05rem; line-height: 1.4; min-height: 2.8em; }
 #dlg-next { font-family: 'Press Start 2P', monospace; font-size: 0.55rem; text-align: right; opacity: 0.75; animation: blink 0.8s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -368,7 +370,7 @@ footer a { color: var(--m-orange); }
         <div class="hud-row">
           <div class="hud-group">
             <div class="hud-item"><span class="hud-label">Score</span><span class="hud-value" id="hud-score">0</span></div>
-            <div class="hud-item"><span class="hud-label">Mice</span><span class="hud-value cream" id="hud-mice">0</span></div>
+            <div class="hud-item"><span class="hud-label" id="hud-mice-label">Mice</span><span class="hud-value cream" id="hud-mice">0</span></div>
             <div class="hud-item"><span class="hud-label">Dist</span><span class="hud-value cream" id="hud-dist">0m</span></div>
             <div class="hud-item"><span class="hud-label">Speed</span><span class="hud-value" id="hud-speed">x1.0</span></div>
           </div>
@@ -448,7 +450,10 @@ footer a { color: var(--m-orange); }
           <canvas class="dlg-portrait" id="dlg-right" width="96" height="96"></canvas>
         </div>
         <div id="dlg-box">
-          <div id="dlg-name"></div>
+          <div id="dlg-top">
+            <canvas id="dlg-face" width="96" height="96"></canvas>
+            <div id="dlg-name"></div>
+          </div>
           <div id="dlg-text"></div>
           <div id="dlg-next">▼ TAP / SPACE</div>
         </div>
@@ -657,7 +662,7 @@ const PANDA_MAP = [
 
 const LEVELS = [
   { id: 'endless', name: 'Endless', desc: 'The classic Paris run — no finish line.', goal: null },
-  { id: 'eu', name: 'EU Quarter', desc: 'Collect 20 mice — then Le Chonk meets l\'amour!', goal: { type: 'mice', count: 20 }, title: 'CHAPTER 2 — CUT THE RED TAPE' },
+  { id: 'eu', name: 'EU Quarter', desc: 'Collect 12 regulations — find the AI Act!', goal: { type: 'regs', count: 12 }, title: 'CHAPTER 2 — CUT THE RED TAPE' },
   { id: 'paris', name: 'Paris', desc: 'Where it all begins.', goal: { type: 'mice', count: 15 }, storyOnly: true, title: 'CHAPTER 1 — PARIS' },
   { id: 'compute', name: 'Compute Desert', desc: 'Secure the servers.', goal: { type: 'mice', count: 25 }, storyOnly: true, title: 'CHAPTER 3 — THE COMPUTE DESERT' },
   { id: 'final', name: 'Final Battle', desc: 'Stomp the distillation attack.', goal: { type: 'boss' }, storyOnly: true, title: 'CHAPTER 4 — THE FINAL BATTLE' },
@@ -676,9 +681,9 @@ const QUEST_DIALOGUE = [
   { who: 'chonk', text: 'For you, Minette — anything. Let us save Europe!' },
 ];
 const EU_END_DIALOGUE = [
-  { who: 'white', text: 'The red tape is cut! Brussels is free!' },
-  { who: 'bureaucrat', text: 'Curse you, cat! My paperwork! My beautiful forms!' },
-  { who: 'chonk', text: 'Sort it out yourself, stamp-head.' },
+  { who: 'chonk', text: 'Minette! I found it — the AI Act! All the regulations in one book!' },
+  { who: 'white', text: 'The AI Act! You cut the red tape AND found the rulebook!' },
+  { who: 'bureaucrat', text: 'My regulations! My beautiful, beautiful regulations!' },
   { who: 'white', text: 'One trial down. But we still have no compute...' },
   { who: 'white', text: 'To the server desert, Le Chonk!' },
 ];
@@ -1002,7 +1007,7 @@ function makeBoss() {
 function newGame(levelId = 'endless') {
   const level = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
   return {
-    t: 0, distance: 0, score: 0, mouseCount: 0,
+    t: 0, distance: 0, score: 0, mouseCount: 0, regCount: 0,
     level, romanceT: 0, whiteCatX: W + 40,
     story: false, chapter: 0, chapterTitle: '', endingT: 0, endingBanner: '', distillPct: 0,
     boss: levelId === 'final' ? makeBoss() : null,
@@ -1198,6 +1203,23 @@ function hitObstacle(g, o) {
 
 function collectMouse(g, m) {
   m.got = true;
+  if (g.level && g.level.id === 'eu') {
+    g.regCount++;
+    if (m.golden) {
+      g.score += 100;
+      g.cat.x = Math.max(CAT_MIN_X, g.cat.x - 26);
+      floater(g, m.x - 6, m.y - 12, 'AI ACT!', COL.yellow);
+      burst(g, m.x + 5, m.y + 3, COL.yellow, 12, 80);
+      Audio.sfx('gmouse');
+    } else {
+      g.score += 15;
+      g.cat.x = Math.max(CAT_MIN_X, g.cat.x - 5.5);
+      floater(g, m.x, m.y - 10, '+REG', COL.cream);
+      burst(g, m.x + 5, m.y + 3, '#d8cfe8', 5, 40);
+      Audio.sfx('mouse');
+    }
+    return;
+  }
   g.mouseCount++;
   if (m.golden) {
     g.score += 100;
@@ -1341,6 +1363,11 @@ function update(dtReal) {
   }
 
   if (g.boss) { updateBoss(g, dt); if (state !== 'playing') return; }
+  if (g.level.goal && g.level.goal.type === 'regs' && g.regCount >= g.level.goal.count) {
+    if (g.story && g.chapter > 0) storyGoalReached(g);
+    else startAIFact();
+    return;
+  }
   if (g.level.goal && g.level.goal.type === 'mice' && g.mouseCount >= g.level.goal.count) {
     if (g.story && g.chapter > 0) storyGoalReached(g);
     else startRomance();
@@ -1387,10 +1414,10 @@ function drawBackground(g) {
   const lvl = g.level ? g.level.id : 'endless';
   const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
   if (lvl === 'eu') {
-    sky.addColorStop(0, '#060B1C');
-    sky.addColorStop(0.55, '#0E1A3A');
-    sky.addColorStop(0.85, '#1C2F5E');
-    sky.addColorStop(1, '#3A4E86');
+    sky.addColorStop(0, '#2E6FC4');
+    sky.addColorStop(0.55, '#5A9BE0');
+    sky.addColorStop(0.85, '#9CC8F0');
+    sky.addColorStop(1, '#D8ECFF');
   } else if (lvl === 'compute') {
     sky.addColorStop(0, '#04121A');
     sky.addColorStop(0.55, '#0A2430');
@@ -1412,27 +1439,50 @@ function drawBackground(g) {
   // horizon glow
   const glow = ctx.createLinearGradient(0, GROUND_Y - 26, 0, GROUND_Y);
   glow.addColorStop(0, 'rgba(255,130,5,0)');
-  const glowCol = lvl === 'eu' ? 'rgba(90,140,255,0.22)' : lvl === 'compute' ? 'rgba(90,255,200,0.16)' : lvl === 'final' ? 'rgba(255,60,40,0.25)' : 'rgba(255,130,5,0.28)';
+  const glowCol = lvl === 'eu' ? 'rgba(255,240,200,0.35)' : lvl === 'compute' ? 'rgba(90,255,200,0.16)' : lvl === 'final' ? 'rgba(255,60,40,0.25)' : 'rgba(255,130,5,0.28)';
   glow.addColorStop(1, glowCol);
   ctx.fillStyle = glow;
   ctx.fillRect(0, GROUND_Y - 26, W, 26);
 
-  // stars
-  for (const s of STARS) {
-    const a = 0.35 + 0.65 * Math.abs(Math.sin(g.t * 1.4 + s.p));
-    ctx.fillStyle = `rgba(255,250,235,${a.toFixed(2)})`;
-    ctx.fillRect(Math.round(s.x), Math.round(s.y), s.s, s.s);
+  // stars (not in the EU day scene)
+  if (lvl !== 'eu') {
+    for (const s of STARS) {
+      const a = 0.35 + 0.65 * Math.abs(Math.sin(g.t * 1.4 + s.p));
+      ctx.fillStyle = `rgba(255,250,235,${a.toFixed(2)})`;
+      ctx.fillRect(Math.round(s.x), Math.round(s.y), s.s, s.s);
+    }
   }
-  // moon
+  // moon (sun in the EU day scene)
   const mx = 396, my = 42;
-  ctx.fillStyle = 'rgba(255,250,235,0.08)';
-  ctx.beginPath(); ctx.arc(mx, my, 24, 0, 6.283); ctx.fill();
-  ctx.fillStyle = COL.cream;
-  ctx.beginPath(); ctx.arc(mx, my, 15, 0, 6.283); ctx.fill();
-  ctx.fillStyle = '#E8DCC8';
-  ctx.fillRect(mx - 6, my - 4, 4, 3);
-  ctx.fillRect(mx + 3, my + 2, 5, 4);
-  ctx.fillRect(mx - 2, my + 7, 3, 2);
+  if (lvl === 'eu') {
+    ctx.fillStyle = 'rgba(255,230,120,0.25)';
+    ctx.beginPath(); ctx.arc(mx, my, 26, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#FFE9A8';
+    ctx.beginPath(); ctx.arc(mx, my, 15, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#FFD800';
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      ctx.fillRect(Math.round(mx + Math.cos(a) * 21) - 1, Math.round(my + Math.sin(a) * 21) - 1, 3, 3);
+    }
+    // drifting clouds
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 173 + 60 - g.distance * 0.03 - g.t * 6) % (W + 160) + W + 160) % (W + 160) - 80;
+      const cy = 30 + (i * 37) % 60;
+      R('#FFFFFF', cx, cy, 34, 8);
+      R('#FFFFFF', cx + 7, cy - 6, 20, 8);
+      R('#FFFFFF', cx + 22, cy - 3, 14, 6);
+      R('#EAF4FF', cx + 3, cy + 7, 28, 4);
+    }
+  } else {
+    ctx.fillStyle = 'rgba(255,250,235,0.08)';
+    ctx.beginPath(); ctx.arc(mx, my, 24, 0, 6.283); ctx.fill();
+    ctx.fillStyle = COL.cream;
+    ctx.beginPath(); ctx.arc(mx, my, 15, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#E8DCC8';
+    ctx.fillRect(mx - 6, my - 4, 4, 3);
+    ctx.fillRect(mx + 3, my + 2, 5, 4);
+    ctx.fillRect(mx - 2, my + 7, 3, 2);
+  }
 
   drawFarLayer(g);
   drawMidLayer(g);
@@ -1454,15 +1504,27 @@ function drawRack(x, y, w, h, t) {
   }
 }
 
+function drawEUBuilding(x, y, w, h, big) {
+  R(big ? '#8A8A9A' : '#78788A', x, y, w, h);
+  R(big ? '#6E6E7E' : '#5E5E6E', x, y, w, 3);
+  R(big ? '#9A9AAA' : '#8A8A9A', x, y + 3, w, 2);
+  const cw = big ? 12 : 9, chh = big ? 14 : 10;
+  const cols = Math.max(2, Math.floor((w - 8) / cw)), rows = Math.max(2, Math.floor((h - 12) / chh));
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    R('#3A4A6A', x + 5 + c * cw, y + 8 + r * chh, big ? 6 : 4, big ? 8 : 5);
+    R('#5A7AA8', x + 5 + c * cw, y + 8 + r * chh, big ? 6 : 4, 2);
+  }
+}
+
 function drawFarLayer(g) {
   const layer = g.layers.far;
   const off = layer.offset;
+  const lid = g.level ? g.level.id : 'endless';
   // Eiffel tower (recycles)
   const ex0 = g.eiffelAt - off;
   for (let k = -1; k <= 1; k++) {
     const ex = ex0 + k * EIFFEL_SPAN;
     if (ex > -120 && ex < W + 120) {
-      const lid = g.level ? g.level.id : 'endless';
       if (lid === 'eu') drawAtomium(ex, GROUND_Y - 6);
       else if (lid !== 'compute' && lid !== 'final') drawEiffel(ex, GROUND_Y - 6);
     }
@@ -1474,6 +1536,11 @@ function drawFarLayer(g) {
     if (x > W + 40 || x + b.w < -40) continue;
     const y = GROUND_Y - 6 - b.h;
     if (g.level && g.level.id === 'compute') { drawRack(x, y, b.w, b.h, g.t); continue; }
+    if (lid === 'eu') {
+      drawEUBuilding(x, y, b.w, b.h, false);
+      if (b.flag) drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + b.w / 2 - 6), Math.round(y - 21));
+      continue;
+    }
     R('#1B1030', x, y, b.w, b.h);
     if (b.roof) { // mansard roof
       R('#1B1030', x + 3, y - 5, b.w - 6, 5);
@@ -1485,9 +1552,6 @@ function drawFarLayer(g) {
       for (let wy = y + 6; wy < GROUND_Y - 12; wy += 11) {
         if ((wx * 7 + wy * 13) % 5 < 2) ctx.fillRect(Math.round(wx), Math.round(wy), 3, 4);
       }
-    }
-    if (g.level && g.level.id === 'eu' && b.flag) {
-      drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + b.w / 2 - 6), Math.round(y - 21));
     }
   }
 }
@@ -1561,11 +1625,17 @@ function drawAtomium(x, baseY) {
 function drawMidLayer(g) {
   const layer = g.layers.mid;
   const off = layer.offset;
+  const lid = g.level ? g.level.id : 'endless';
   for (const b of layer.items) {
     const x = b.x - off;
     if (x > W + 50 || x + b.w < -50) continue;
     const y = GROUND_Y - b.h;
     if (g.level && g.level.id === 'compute') { drawRack(x, y, b.w, b.h, g.t); continue; }
+    if (lid === 'eu') {
+      drawEUBuilding(x, y, b.w, b.h, true);
+      if (b.flag) drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + b.w / 2 - 6), Math.round(y - 21));
+      continue;
+    }
     R('#251640', x, y, b.w, b.h);
     R('#2E1C4E', x, y, b.w, 3); // roofline highlight
     if (b.chimney) {
@@ -1583,18 +1653,26 @@ function drawMidLayer(g) {
       }
       R('#150C24', wx + 2, wy, 1, 7); // window pane split
     }
-    if (g.level && g.level.id === 'eu' && b.flag) {
-      drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + b.w / 2 - 6), Math.round(y - 21));
-    }
   }
 }
 
 function drawGround(g) {
+  const lid = g.level ? g.level.id : 'endless';
+  if (lid === 'eu') {
+    R('#9A9AA8', 0, GROUND_Y, W, H - GROUND_Y);
+    R('#6E6E7E', 0, GROUND_Y, W, 3);
+    R('#7A7A88', 0, GROUND_Y + 3, W, 2);
+    const off = g.distance % 44;
+    for (let x = -44 - off; x < W + 44; x += 44) {
+      R('#8A8A98', x, GROUND_Y + 9, 40, 2);
+      R('#8A8A98', x + 22, GROUND_Y + 19, 40, 2);
+    }
+    return;
+  }
   // street base
   R('#241B35', 0, GROUND_Y, W, H - GROUND_Y);
   // curb
-  const lid = g.level ? g.level.id : 'endless';
-  R(lid === 'eu' ? '#3A4E86' : lid === 'compute' ? '#1E4A5A' : lid === 'final' ? '#6A2A2A' : '#4A3B63', 0, GROUND_Y, W, 3);
+  R(lid === 'compute' ? '#1E4A5A' : lid === 'final' ? '#6A2A2A' : '#4A3B63', 0, GROUND_Y, W, 3);
   R('#150C24', 0, GROUND_Y + 3, W, 2);
   // cobblestones (two staggered rows, scroll with distance)
   const stoneW = 22, stoneH = 9;
@@ -1617,6 +1695,15 @@ function drawLamps(g) {
     const x = it.x - off;
     if (x > W + 30 || x < -30) continue;
     const topY = GROUND_Y - 74;
+    if (g.level && g.level.id === 'eu') {
+      R('#5E5E6E', x - 1, topY, 3, 74);
+      R('#5E5E6E', x - 4, GROUND_Y - 3, 9, 3);
+      R('#5E5E6E', x - 5, topY - 6, 11, 3);
+      R('#C8D8E8', x - 3, topY - 3, 7, 5);
+      R('#5E5E6E', x - 5, topY + 2, 11, 2);
+      if (it.flag) drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + 3), Math.round(topY + 8));
+      continue;
+    }
     // glow
     const gr = ctx.createRadialGradient(x, topY, 2, x, topY, 26);
     gr.addColorStop(0, 'rgba(255,216,0,0.35)');
@@ -1715,6 +1802,14 @@ function drawCatSprite(g) {
 function drawMouse(m, g) {
   const y = m.y + Math.sin(m.bob) * 1.5;
   const x = m.x;
+  if (g.level && g.level.id === 'eu') {
+    R(m.golden ? '#FFD800' : '#FFFAEB', x - 2, y - 5, 11, 14);
+    R('#B8AEC8', x, y - 2, 7, 1);
+    R('#B8AEC8', x, y + 1, 7, 1);
+    R('#B8AEC8', x, y + 4, 5, 1);
+    R('#E10500', x + 5, y + 6, 3, 3);
+    return;
+  }
   if (g.level && g.level.id === 'compute' && !m.golden) {
     R('#2E7D4F', x - 2, y - 2, 12, 9);
     R('#1E5A38', x - 2, y + 5, 12, 2);
@@ -2227,7 +2322,17 @@ function updateHUD(dt) {
   hudTick = 0;
   const g = game;
   hud.score.textContent = Math.floor(g.score).toString();
-  hud.mice.textContent = g.level.goal && g.level.goal.type === 'mice' ? g.mouseCount + '/' + g.level.goal.count : g.mouseCount.toString();
+  const goal = g.level.goal;
+  if (goal && goal.type === 'regs') {
+    hud.mice.textContent = g.regCount + '/' + goal.count;
+    $('hud-mice-label').textContent = 'Regs';
+  } else if (goal && goal.type === 'mice') {
+    hud.mice.textContent = g.mouseCount + '/' + goal.count;
+    $('hud-mice-label').textContent = 'Mice';
+  } else {
+    hud.mice.textContent = g.mouseCount.toString();
+    $('hud-mice-label').textContent = g.level.id === 'compute' ? 'Chips' : 'Mice';
+  }
   hud.dist.textContent = Math.floor(g.distance / 10) + 'm';
   hud.speed.textContent = 'x' + (g.speed / BASE_SPEED).toFixed(1);
   const danger = Math.max(0, Math.min(1, (g.cat.x - CAT_START_X) / (CAT_CAUGHT_X - CAT_START_X)));
@@ -2363,27 +2468,39 @@ function drawRomance(g) {
   }
 }
 
+function startAIFact() {
+  startEnding('AI ACT FOUND!', null, () => {
+    const r = game.lastRun || {};
+    showLevelComplete('Le Chonk found the AI Act!', r.isBest, r.entry);
+  });
+}
+
+function showLevelComplete(reason, isBest, entry) {
+  state = 'gameover';
+  const g = game;
+  $('over-title').textContent = 'LEVEL COMPLETE!';
+  $('over-title').classList.remove('red-solid');
+  $('over-reason').textContent = reason;
+  $('final-score').textContent = Math.floor(g.score);
+  $('final-mice').textContent = g.level.id === 'eu' ? g.regCount : g.mouseCount;
+  $('final-dist').textContent = Math.floor(g.distance / 10) + 'm';
+  $('final-best').textContent = best;
+  $('new-best').classList.toggle('hidden', !isBest);
+  renderHiscores($('over-hiscores'), entry || null, g.level.id);
+  showPanel('over');
+  hud.root.classList.remove('visible');
+  updateMenuLevel();
+}
+
 function finishLevel() {
   const g = game;
-  const { finalScore, isBest, entry } = recordRun(g);
+  const { isBest, entry } = recordRun(g);
   if (g.story) {
     if (g.chapter === 0) { startDialogue(QUEST_DIALOGUE, () => beginChapter(1)); return; }
     storyGoalReached(g);
     return;
   }
-  state = 'gameover';
-  $('over-title').textContent = 'LEVEL COMPLETE!';
-  $('over-title').classList.remove('red-solid');
-  $('over-reason').textContent = g.overReason;
-  $('final-score').textContent = finalScore;
-  $('final-mice').textContent = g.mouseCount;
-  $('final-dist').textContent = Math.floor(g.distance / 10) + 'm';
-  $('final-best').textContent = best;
-  $('new-best').classList.toggle('hidden', !isBest);
-  renderHiscores($('over-hiscores'), entry, g.level.id);
-  showPanel('over');
-  hud.root.classList.remove('visible');
-  updateMenuLevel();
+  showLevelComplete(g.overReason, isBest, entry);
 }
 
 function updateBoss(g, dt) {
@@ -2585,7 +2702,7 @@ function recordRun(g) {
 }
 
 function storyGoalReached(g) {
-  if (g.chapter === 1) startEnding('RED TAPE CUT!', EU_END_DIALOGUE, () => beginChapter(2));
+  if (g.chapter === 1) startEnding('AI ACT FOUND!', EU_END_DIALOGUE, () => beginChapter(2));
   else if (g.chapter === 2) startEnding('COMPUTE SECURED!', COMPUTE_END_DIALOGUE, () => beginChapter(3));
   else if (g.chapter === 3) startEnding('VICTORY!', VICTORY_DIALOGUE, () => storyComplete());
 }
@@ -2597,7 +2714,7 @@ function startEnding(banner, lines, onDone) {
   g.endingBanner = banner;
   g.endingLines = lines;
   g.endingOnDone = onDone;
-  recordRun(g);
+  g.lastRun = recordRun(g);
   const colors = [COL.yellow, COL.red, '#F9A8C4', '#5AA0FF', '#5AFFB0'];
   for (let i = 0; i < 46; i++) {
     g.particles.push({ x: Math.random() * W, y: -10 - Math.random() * 40, vx: (Math.random() - 0.5) * 50, vy: 40 + Math.random() * 70, life: 3.5, max: 3.5, color: colors[i % colors.length], size: 2, grav: 25 });
@@ -2611,7 +2728,15 @@ function updateEnding(dt) {
   g.t += dt;
   for (const pt of g.particles) { pt.life -= dt; pt.vy += pt.grav * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; }
   g.particles = g.particles.filter((pt) => pt.life > 0 && pt.y < H + 12);
-  if (g.endingT >= 2.4) startDialogue(g.endingLines, g.endingOnDone);
+  if (g.endingT >= 2.4) {
+    if (g.endingLines) {
+      startDialogue(g.endingLines, g.endingOnDone);
+    } else {
+      const d = g.endingOnDone;
+      g.endingOnDone = null;
+      if (d) d();
+    }
+  }
 }
 
 function drawEnding(g) {
@@ -2741,6 +2866,7 @@ function showDialogueLine() {
   const left = $('dlg-left'), right = $('dlg-right');
   drawPortrait(left, 'chonk');
   drawPortrait(right, dlg.lastOther);
+  drawPortrait($('dlg-face'), line.who);
   left.classList.toggle('speaking', line.who === 'chonk');
   right.classList.toggle('speaking', line.who !== 'chonk');
 }

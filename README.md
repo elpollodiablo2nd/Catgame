@@ -40,7 +40,7 @@ get a ★.
 | Level | Goal | Finish |
 |---|---|---|
 | **Endless** | Survive as long as you can | Classic mode — caught by the Catcatcher ends the run |
-| **EU Quarter** | Collect **20 mice** (HUD shows `7/20`) | Brussels makeover: the **Atomium** (with an EU flag on top) replaces the Eiffel tower, the night sky turns EU-blue, EU flags fly on rooftops and lampposts, and red-tape **paperwork** joins the obstacles. At 20 mice the world stops, a white cat with a pink bow runs in from the right, hearts float up, and Le Chonk finds l'amour — then the **LEVEL COMPLETE** panel. |
+| **EU Quarter** | Collect **12 regulations** (documents replace mice; HUD shows `Regs 3/12`) | Daytime Brussels: blue sky with drifting clouds and a sun, grey EU-institution buildings, EU flags on rooftops and lampposts, the **Atomium** (EU flag on top) instead of the Eiffel tower, grey pavement, and a **bureaucrat** chaser. At 12 regulations Le Chonk finds the **AI Act** (golden document) — "AI ACT FOUND!" banner, then the LEVEL COMPLETE panel (story mode continues with a dialogue). |
 
 ## Story Mode
 
@@ -51,8 +51,10 @@ the menu button shows chapter progress and a ★ when complete.
 
 1. **Paris** — collect 15 mice. At the end Le Chonk meets **Minette**, the
    white cat, who gives him a quest: save the EU AI industry.
-2. **EU Quarter — Cut the Red Tape** — Brussels makeover (Atomium, EU flags,
-   paperwork obstacles) and a **bureaucrat** chaser with a stamp. Collect 20 mice.
+2. **EU Quarter — Cut the Red Tape** — daytime Brussels (blue sky, clouds,
+   grey EU buildings, Atomium, EU flags) with a **bureaucrat** chaser.
+   Mice are replaced by **regulation documents**; collect 12 to find the
+   **AI Act** (golden document) → "AI ACT FOUND!" ending.
 3. **Compute Desert** — server-rack skyline with blinking LEDs, chip mice,
    server obstacles, and **Sam Altman** in a hoodie on your tail. Collect 25 chips.
 4. **Final Battle** — the Catcatcher is replaced by the **Chinese open-weight
@@ -119,15 +121,21 @@ bureaucrat (EU Quarter), Sam Altman (Compute Desert).
   true)` with `WHITE_CAT_MAP`/`CAT_PAL_WHITE`), hearts and the L'AMOUR! text,
   then `finishLevel()` shows the LEVEL COMPLETE panel. EU-level sprites:
   `EU_FLAG_MAP`, `PAPERWORK_MAP`, `HEART_MAP` (pixel maps like the powerups).
-  The EU level also swaps the skyline: `drawAtomium()` (procedural spheres +
-  tubes, EU flag on top) replaces `drawEiffel()`, the sky gradient and curb
-  turn EU-blue in `drawBackground()`/`drawGround()`, and EU flags are drawn
+  The EU level is a daytime scene: blue sky gradient, drifting clouds and a
+  sun in `drawBackground()`, grey institutional buildings via
+  `drawEUBuilding()` (far + mid layers), grey pavement in `drawGround()`, and
+  unlit lampposts in `drawLamps()`. `drawAtomium()` (procedural spheres +
+  tubes, EU flag on top) replaces `drawEiffel()`, and EU flags are drawn
   on far/mid rooftops and lampposts (`flag` properties from `fillLayer()`).
 - Story mode: `STORY` lists chapter level ids; `beginChapter()`/`startStory()`
   drive progression (persisted in `chonk_story`). Cutscenes use the `dialogue`
   state (`startDialogue()`/`advanceDialogue()`/`updateDialogue()`) with
-  `drawPortrait()` portraits and typewriter text, and the `ending` state
-  (`startEnding()`) for banner + confetti transitions. The final boss lives in
+  `drawPortrait()` portraits (side portraits + a speaker portrait inside the
+  dialogue box, `#dlg-face`) and typewriter text, and the `ending` state
+  (`startEnding()`) for banner + confetti transitions. Goal types: `mice`
+  (Paris, Compute), `regs` (EU Quarter — documents via `collectMouse()`/
+  `drawMouse()`, ending in `startAIFact()` → `showLevelComplete()`), and
+  `boss` (Final Battle). The final boss lives in
   `updateBoss()`/`drawBoss()` (stomp = jump on its head; hits fill
   `distillPct` and trigger `drawDistillCapture()`). Per-level chasers:
   `drawBureaucrat()` (EU), `drawAltman()` (compute), `drawCatcatcher()`
