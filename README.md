@@ -40,7 +40,7 @@ get a ★.
 | Level | Goal | Finish |
 |---|---|---|
 | **Endless** | Survive as long as you can | Classic mode — caught by the Catcatcher ends the run |
-| **EU Quarter** | Collect **12 regulations** (documents replace mice; HUD shows `Regs 3/12`) | Daytime Brussels: blue sky with drifting clouds and a sun, grey EU-institution buildings, EU flags on rooftops and lampposts, the **Atomium** (EU flag on top) instead of the Eiffel tower, grey pavement, and a **bureaucrat** chaser. At 12 regulations Le Chonk finds the **AI Act** (golden document) — "AI ACT FOUND!" banner, then the LEVEL COMPLETE panel (story mode continues with a dialogue). |
+| **EU Quarter** | Collect **80 regulations** (documents replace mice; HUD shows `Regs 3/80`) | Daytime Brussels: blue sky with drifting clouds and a sun, grey EU-institution buildings, EU flags on rooftops and lampposts, the **Atomium** (EU flag on top) instead of the Eiffel tower, grey pavement, and a **bureaucrat** chaser. At 80 regulations Le Chonk **runs through a red tape** stretched across the street — it splits apart, the golden **AI Act** flutters down ("RED TAPE CUT!" → "AI ACT FOUND!"), then the LEVEL COMPLETE panel (story mode continues with a dialogue). |
 
 ## Story Mode
 
@@ -49,14 +49,17 @@ cutscenes: animal portraits, typewriter text, tap/space to advance, and the
 speaking portrait lights up. Progress saves automatically (`chonk_story`);
 the menu button shows chapter progress and a ★ when complete.
 
-1. **Paris** — collect 15 mice. At the end Le Chonk meets **Minette**, the
+1. **Paris** — collect 100 mice. At the end Le Chonk meets **Minette**, the
    white cat, who gives him a quest: save the EU AI industry.
 2. **EU Quarter — Cut the Red Tape** — daytime Brussels (blue sky, clouds,
    grey EU buildings, Atomium, EU flags) with a **bureaucrat** chaser.
-   Mice are replaced by **regulation documents**; collect 12 to find the
-   **AI Act** (golden document) → "AI ACT FOUND!" ending.
+   Mice are replaced by **regulation documents**; collect 80 and Le Chonk
+   **bursts through a red tape** stretched across the street — the tape
+   splits, the golden **AI Act** flutters down → "AI ACT FOUND!" ending.
 3. **Compute Desert** — server-rack skyline with blinking LEDs, chip mice,
-   server obstacles, and **Sam Altman** in a hoodie on your tail. Collect 25 chips.
+   server obstacles, and **Sam Altman** in a hoodie on your tail. Collect
+   120 chips, then Le Chonk finds **Sam Altman's hidden RAM cache**
+   ("RAM CACHE FOUND!" — a RAM stick descends with a glow) → ending dialogue.
 4. **Final Battle** — the Catcatcher is replaced by the **Chinese open-weight
    model** (a giant panda boss) attacking with distillation. Jump on its head
    to stomp it (3 stomps to win). Get hit and you are **stuck while it extracts
@@ -135,7 +138,13 @@ bureaucrat (EU Quarter), Sam Altman (Compute Desert).
   (`startEnding()`) for banner + confetti transitions. Goal types: `mice`
   (Paris, Compute), `regs` (EU Quarter — documents via `collectMouse()`/
   `drawMouse()`, ending in `startAIFact()` → `showLevelComplete()`), and
-  `boss` (Final Battle). The final boss lives in
+  `boss` (Final Battle). Goal levels spawn denser collectible lines
+  (62% vs 46% of patterns, 5–8 per line) and cap the chaser ramp at 9 px/s
+  (vs 15) so long quotas stay survivable. The EU ending is the `tape` state
+  (`startTape()`/`updateTape()`/`drawTape()`): a red band across the street
+  splits at Le Chonk, particles burst, and the golden AI Act descends.
+  The compute ending passes a `prop` to `startEnding()` — `drawEnding()`
+  renders a descending RAM stick for `RAM CACHE FOUND!`. The final boss lives in
   `updateBoss()`/`drawBoss()` (stomp = jump on its head; hits fill
   `distillPct` and trigger `drawDistillCapture()`). Per-level chasers:
   `drawBureaucrat()` (EU), `drawAltman()` (compute), `drawCatcatcher()`
