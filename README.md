@@ -62,14 +62,15 @@ progress (`STORY MODE 2/5`) and a ★ when complete.
    a red tape** stretched across the street — the tape splits, the golden
    **AI Act** flutters down → "AI ACT FOUND!" ending.
 3. **Compute Desert** — server-rack skyline with blinking LEDs, **chip**
-   collectibles, **server racks and GPU cards** as obstacles, and **Sam
-   Altman** in a hoodie on your tail. Collect 120 chips, then Le Chonk
-   finds **Sam Altman's hidden RAM cache** ("RAM CACHE FOUND!").
+   collectibles (golden ones are gold chips, never mice), **server racks
+   and GPU cards** as obstacles, and **Sam Altman** in a hoodie on your
+   tail. Collect 80 chips, then Le Chonk finds **Sam Altman's hidden RAM
+   cache** ("RAM CACHE FOUND!").
 4. **The Chase** — the frontier model's data fortress (dark red sky, server
-   racks). Le Chonk flees the **giant panda** (full-body, glowing red eyes)
-   while collecting **open weights** (blue files); obstacles are **eagle**
-   and **panda** minions only. Survive 80 weights → "ESCAPED!" → the panda
-   corners him in the arena.
+   racks). Le Chonk flees the **US frontier model** (a giant bald eagle
+   with a stars-and-stripes shield, glowing red eyes when close) while
+   collecting **open weights** (blue files); obstacles are **eagle** and
+   **panda** minions only. Survive 80 weights → "ESCAPED!" → the arena.
 5. **Final Battle** — the **scary full-body panda boss** (red glowing eyes,
    teeth, claws, dark aura) attacks with distillation. Jump on its head to
    stomp it (3 stomps to win). Get hit and you are **stuck while it extracts
@@ -79,9 +80,22 @@ progress (`STORY MODE 2/5`) and a ★ when complete.
 Every level has its own chaser, collectible, obstacle set, sky and HUD
 labels: Catcatcher + mice + Paris street furniture (Paris/Endless),
 bureaucrat + regulations + paperwork/desks (EU Quarter), Sam Altman +
-chips + servers/GPUs (Compute Desert), the frontier panda + open weights +
+chips + servers/GPUs (Compute Desert), the US model eagle + open weights +
 eagle/panda minions (The Chase), and the panda boss (Final Battle). The HUD
 danger label and the game-over reason name the chaser of the current level.
+
+## Balance
+
+- Powerups are rare: the first appears after ~26s, then one every ~32–50s
+  (previously 9s then 13–21s).
+- Goal levels spawn collectible lines at 50% of patterns (4–6 per line),
+  with 60% arcs and 50% elevated singles — most collectibles require
+  jumping, so passive play collects little. The chaser ramp on goal levels
+  caps at 13 px/s (endless: 15).
+- Verified with headless bots (`study/measure_quota.js`): a **passive**
+  bot (no input) is caught on every goal level within ~15–25s, while an
+  **active** bot (jumping for obstacles and elevated collectibles) reaches
+  the quota in ~35–45s.
 
 ## How to play
 
@@ -171,7 +185,8 @@ danger label and the game-over reason name the chaser of the current level.
   `drawMouse()` draws level-specific collectibles (mice, regulation
   documents, chips, open-weight files). Chasers: `drawCatcatcher()`
   (Paris/Endless), `drawBureaucrat()` (EU), `drawAltman()` (compute),
-  `drawPandaChaser()` (chase — a mini version of the boss), and the boss
+  `drawPandaChaser()` is replaced by `drawEagleChaser()` (chase — the US
+  model eagle, a mini version of the eagle portrait), and the boss
   itself in the final level (`updateBoss()`/`drawBoss()` with the full-body
   `BOSS_MAP`: stomp = jump on its head; hits fill `distillPct` and trigger
   `drawDistillCapture()`). HUD labels (`#hud-mice-label`, `#danger-word`)
