@@ -123,7 +123,10 @@ danger label and the game-over reason name the chaser of the current level.
 - Mobile: landscape is required — in portrait on touch devices a full-screen
   rotate gate blocks play (rotating mid-run auto-pauses). The gate's
   **GO LANDSCAPE** button (`#btn-landscape`) requests fullscreen on the
-  screen frame and then `screen.orientation.lock('landscape')`; if the API
+  whole page (`document.documentElement`) and then
+  `screen.orientation.lock('landscape')`; `html:fullscreen` CSS centers the
+  game with correct 16:9 letterboxing (safe-area aware, no page chrome) so
+  the entire playfield is visible. If the API
   is missing or rejects (iOS Safari), `#landscape-msg` tells the player to
   rotate manually. The game fills the
   screen (largest 16:9 fit, safe-area aware, no page chrome); **tap anywhere

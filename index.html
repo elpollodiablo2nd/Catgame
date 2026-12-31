@@ -339,6 +339,20 @@ footer a { color: var(--m-orange); }
     }
     #hud-pause { display: block; }
 }
+html:fullscreen body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+html:fullscreen #app { max-width: none; width: 100%; height: 100%; gap: 0; margin: 0; justify-content: center; }
+html:fullscreen header, html:fullscreen footer, html:fullscreen .hints { display: none; }
+html:fullscreen .game-shell { width: 100%; height: 100%; gap: 0; justify-content: center; }
+html:fullscreen .screen-frame {
+    width: min(100%, calc(100vh * 16 / 9));
+    width: min(100%, calc(100dvh * 16 / 9));
+    max-height: 100%;
+    border: none;
+    box-shadow: none;
+    flex: none;
+}
 </style>
 </head>
 <body>
@@ -3285,7 +3299,7 @@ $('btn-story').addEventListener('click', startStory);
 $('btn-landscape').addEventListener('click', async () => {
   const msg = $('landscape-msg');
   msg.textContent = '';
-  const el = document.querySelector('.screen-frame') || document.documentElement;
+  const el = document.documentElement;
   const reqFs = el.requestFullscreen || el.webkitRequestFullscreen;
   if (reqFs) {
     try { await reqFs.call(el); } catch (e) {}
