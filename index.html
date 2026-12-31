@@ -291,6 +291,7 @@ footer a { color: var(--m-orange); }
 }
 .gate-title { font-family: 'Press Start 2P', monospace; font-size: 0.9rem; color: var(--m-yellow); text-shadow: 3px 3px 0 #000; line-height: 1.6; margin: 0; }
 .gate-sub { font-size: 1.2rem; color: var(--cream); line-height: 1.4; margin: 0; }
+#landscape-msg { min-height: 1.4em; font-size: 0.95rem; color: var(--m-yellow); max-width: 420px; }
 @media (orientation: portrait) and (pointer: coarse) {
     #rotate-gate {
         display: flex; position: fixed; inset: 0; z-index: 200;
@@ -346,6 +347,8 @@ footer a { color: var(--m-orange); }
     <div class="gate-phone"></div>
     <p class="gate-title">ROTATE YOUR DEVICE</p>
     <p class="gate-sub">Landscape gives you a much bigger view.<br>Your chaser demands it.</p>
+    <button class="btn-big" id="btn-landscape">GO LANDSCAPE</button>
+    <p class="gate-sub" id="landscape-msg"></p>
   </div>
   <header>
     <div class="header-row">
@@ -3279,6 +3282,24 @@ $('btn-start').addEventListener('click', startGame);
 $('btn-levels').addEventListener('click', () => { Audio.unlock(); Audio.sfx('click'); renderLevelList(); showPanel('levels'); });
 $('btn-levels-back').addEventListener('click', () => { Audio.sfx('click'); showPanel('menu'); });
 $('btn-story').addEventListener('click', startStory);
+$('btn-landscape').addEventListener('click', async () => {
+  const msg = $('landscape-msg');
+  msg.textContent = '';
+  const el = document.querySelector('.screen-frame') || document.documentElement;
+  const reqFs = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (reqFs) {
+    try { await reqFs.call(el); } catch (e) {}
+  }
+  try {
+    if (typeof screen !== 'undefined' && screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape');
+    } else {
+      msg.textContent = 'Auto-rotate is not supported on this browser — please rotate your device.';
+    }
+  } catch (e) {
+    msg.textContent = 'Auto-rotate was blocked — please rotate your device.';
+  }
+});
 $('dialogue').addEventListener('pointerdown', (e) => { e.preventDefault(); advanceDialogue(); });
 $('btn-restart').addEventListener('click', startGame);
 $('btn-restart-pause').addEventListener('click', startGame);

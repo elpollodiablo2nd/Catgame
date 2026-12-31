@@ -28,8 +28,11 @@ python3 -m http.server 8000
 | `ENTER` | Start / restart |
 
 On touch devices the game fills the screen in landscape (portrait shows a
-rotate gate), tapping the playfield jumps, and pause/mute buttons sit in the
-HUD. The page prevents scroll/zoom and respects phone safe-areas.
+rotate gate with a **GO LANDSCAPE** button that enters fullscreen and locks
+the orientation via the Screen Orientation API, with a manual-rotate
+fallback message when the browser blocks it), tapping the playfield jumps,
+and pause/mute buttons sit in the HUD. The page prevents scroll/zoom and
+respects phone safe-areas.
 
 ## Levels
 
@@ -118,7 +121,11 @@ danger label and the game-over reason name the chaser of the current level.
   drives a side-to-side **waddle** run-cycle plus a stretched jump pose. Edit
   `CAT_MAP`/`CAT_PAL`/`CAT_SCALE` to change or resize the cat.
 - Mobile: landscape is required — in portrait on touch devices a full-screen
-  rotate gate blocks play (rotating mid-run auto-pauses). The game fills the
+  rotate gate blocks play (rotating mid-run auto-pauses). The gate's
+  **GO LANDSCAPE** button (`#btn-landscape`) requests fullscreen on the
+  screen frame and then `screen.orientation.lock('landscape')`; if the API
+  is missing or rejects (iOS Safari), `#landscape-msg` tells the player to
+  rotate manually. The game fills the
   screen (largest 16:9 fit, safe-area aware, no page chrome); **tap anywhere
   to jump / double jump** and pause with the small ❚❚ button in the HUD.
   Menus open full-screen and the HUD stacks vertically on narrow screens.
