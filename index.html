@@ -345,7 +345,7 @@ footer a { color: var(--m-orange); }
   <div id="rotate-gate">
     <div class="gate-phone"></div>
     <p class="gate-title">ROTATE YOUR DEVICE</p>
-    <p class="gate-sub">Landscape gives you a much bigger view.<br>The Catcatcher demands it.</p>
+    <p class="gate-sub">Landscape gives you a much bigger view.<br>Your chaser demands it.</p>
   </div>
   <header>
     <div class="header-row">
@@ -382,7 +382,7 @@ footer a { color: var(--m-orange); }
         <div class="hud-row hud-row-bottom">
           <div id="powerup-row"></div>
           <div class="danger-wrap">
-            <div class="danger-label"><span class="danger-word">&#9760; Catcatcher</span><span id="danger-pct">CALM</span></div>
+            <div class="danger-label"><span class="danger-word" id="danger-word">&#9760; Catcatcher</span><span id="danger-pct">CALM</span></div>
             <div class="danger-bar" id="danger-bar">
               <div class="danger-fill" id="danger-fill"></div>
               <div class="danger-cat" id="danger-cat" style="left:0%;">&#128062;</div>
@@ -395,7 +395,7 @@ footer a { color: var(--m-orange); }
         <div class="panel" id="panel-menu">
           <span class="badge">A lofi Paris tail</span>
           <h2>LE CHONK</h2>
-          <p>Dusk on the streets of Paris. <b>Le Chonk</b>, the fattest cat in the 11th&egrave;me, is on a mission: scoop up every last mouse&hellip; but <b>The Catcatcher</b> is right behind him with a net!</p>
+          <p>Dusk on the streets of Paris. <b>Le Chonk</b>, the fattest cat in the 11th&egrave;me, is on a mission: scoop up every last mouse&hellip; but <b>your chaser</b> is right behind him!</p>
           <p>Chain mice to push him back. Dodge the street furniture. Grab powerups. The longer you survive, the faster it gets.</p>
           <div class="controls-grid">
             <div><kbd>SPACE</kbd> / <kbd>&uarr;</kbd> / tap &mdash; jump (again mid-air = double jump!)</div>
@@ -431,7 +431,7 @@ footer a { color: var(--m-orange); }
 
         <div class="panel hidden" id="panel-over">
           <h2 class="red-solid" id="over-title">CAUGHT!</h2>
-          <p id="over-reason">The Catcatcher got him!</p>
+          <p id="over-reason">Your chaser got him!</p>
           <div class="new-best hidden" id="new-best">NEW BEST!</div>
           <div class="final-stats">
             <div><span class="fs-label">Score</span><span class="fs-value" id="final-score">0</span></div>
@@ -464,7 +464,7 @@ footer a { color: var(--m-orange); }
       <span><kbd>SPACE</kbd> jump / double jump</span>
       <span><kbd>P</kbd> pause</span>
       <span><kbd>M</kbd> sound</span>
-      <span>collect mice to push back the Catcatcher!</span>
+      <span>collect to push back your chaser!</span>
     </div>
   </main>
 
@@ -660,53 +660,141 @@ const PANDA_MAP = [
   "....................",
 ];
 
+const BOSS_PAL = { K: '#171722', W: '#FFFAEB', R: '#E10500', G: '#C8C8DE' };
+const BOSS_MAP = [
+  "..KKK..........................KKK..",
+  ".KKKKK........................KKKKK.",
+  ".KKKKK..WWWWWWWWWWWWWWWWWWWW..KKKKK.",
+  ".KKKK..WWWWWWWWWWWWWWWWWWWWWW..KKKK.",
+  "..KK..WWWWWWWWWWWWWWWWWWWWWWWW..KK..",
+  ".....WWWWKKKKWWWWWWKKKKWWWWWW.......",
+  "....WWWWKKKKKKWWWWKKKKKKWWWWW.......",
+  "....WWWKKRRKKKWWWWKKRRKKKWWWW.......",
+  "....WWWKKRRKKKWWWWKKRRKKKWWWW.......",
+  "....WWWWKKKKKKWWWWKKKKKKWWWWW.......",
+  "....WWWWWKKKKWWWWWWKKKKWWWWWW.......",
+  ".....WWWWWWWWWWWWWWWWWWWWWW.........",
+  ".....WWWWKKKKKKKKKKKKWWWWWW.........",
+  ".....WWWKKWWWWWWWWWWKKWWWWW.........",
+  ".....WWWKWKWKWKWKWKWKKWWWWW.........",
+  "......WWKKKKKKKKKKKKKKWWWW..........",
+  ".......WWWWWWWWWWWWWWWWWW...........",
+  "..KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK....",
+  ".KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...",
+  "KKKKKKKKKWWWWWWWWWWWWKKKKKKKKKKKKKK.",
+  "KKKKKKKKWWWWWWWWWWWWWWKKKKKKKKKKKKK.",
+  "KKKKKKKWWWWWWWWWWWWWWWWKKKKKKKKKKKK.",
+  "KKKKKKKWWWWWWWWWWWWWWWWKKKKKKKKKKKK.",
+  "KKKKKKKWWWWWWWWWWWWWWWWKKKKKKKKKKKK.",
+  "KKKKKKKWWWWWWWWWWWWWWWWKKKKKKKKKKKK.",
+  "KKKKKKKKWWWWWWWWWWWWWWKKKKKKKKKKKKK.",
+  "KKKKKKKKKWWWWWWWWWWWWKKKKKKKKKKKKKK.",
+  ".KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK...",
+  "..KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK....",
+  "...KKKKKKKKKKKKKKKKKKKKKKKKKKKK.....",
+  "....KKKKKKKKKKKKKKKKKKKKKKKKKK......",
+  "....KKKKKKKK....KKKKKKKKKKKKKK......",
+  "....KKKKKKKK....KKKKKKKKKKKKKK......",
+  "....KKKKKKKK....KKKKKKKKKKKKKK......",
+  "....KKKKKKKK....KKKKKKKKKKKKKK......",
+  "...GGGGKKKK......KKKKKKGGGG.........",
+  "..GGGGGGKKK......KKKKGGGGGG.........",
+  "..GGGGGGGG........GGGGGGGG..........",
+  "...GGGGGG..........GGGGGG...........",
+  "....GGGG............GGGG............",
+];
+const DESK_PAL = { B: '#8A5A2A', b: '#6A4420', W: '#FFFAEB', g: '#B8AEC8', R: '#E10500', S: '#C8C8DE' };
+const DESK_MAP = [
+  "..........................",
+  "....WWWWWW....WWWWWWW.....",
+  "....WggggW....WgggggW.....",
+  "....WWWWWW....WWWWWWW..R..",
+  "..BBBBBBBBBBBBBBBBBBBBBB..",
+  "..BBBBBBBBBBBBBBBBBBBBBB..",
+  "..BbbbbbbbbbbbbbbbbbbbbB..",
+  "..B....................B..",
+  "..B..WWWWWWWWWWWWWWWW..B..",
+  "..B..WggggggggggggggW..B..",
+  "..B..WWWWWWWWWWWWWWWW..B..",
+  "..B....................B..",
+  "..B....................B..",
+  "..B....................B..",
+  "..BB..................BB..",
+  "..BB..................BB..",
+  ".SSSS................SSSS.",
+  ".SSSS................SSSS.",
+];
+const GPU_PAL = { D: '#1A1A24', F: '#3A3A4A', f: '#5A5A6E', Y: '#FFD800', L: '#5AFFB0' };
+const GPU_MAP = [
+  "........................",
+  ".DDDDDDDDDDDDDDDDDDDDDD.",
+  ".DFFFFFFFFDDFFFFFFFFFDD.",
+  ".DFfFFfFFDDDFfFFfFFFFFD.",
+  ".DFFFFFFFFDDFFFFFFFFFDD.",
+  ".DFfFFfFFDDDFfFFfFFFFFD.",
+  ".DFFFFFFFFDDFFFFFFFFFDD.",
+  ".DDDDDDDDDDDDDDDDDDDDDD.",
+  ".DLLDDDDDDDDDDDDDDDDLLD.",
+  ".DDDDDDDDDDDDDDDDDDDDDD.",
+  ".YYYYYYYYYYYYYYYYYYYYYY.",
+  ".Y.Y.Y.Y.Y.Y.Y.Y.Y.Y.Y..",
+  "........................",
+  "........................",
+];
+
 const LEVELS = [
   { id: 'endless', name: 'Endless', desc: 'The classic Paris run — no finish line.', goal: null },
   { id: 'eu', name: 'EU Quarter', desc: 'Collect 80 regulations — cut the red tape, find the AI Act!', goal: { type: 'regs', count: 80 }, title: 'CHAPTER 2 — CUT THE RED TAPE' },
   { id: 'paris', name: 'Paris', desc: 'Where it all begins.', goal: { type: 'mice', count: 100 }, storyOnly: true, title: 'CHAPTER 1 — PARIS' },
   { id: 'compute', name: 'Compute Desert', desc: 'Secure the servers.', goal: { type: 'mice', count: 120 }, storyOnly: true, title: 'CHAPTER 3 — THE COMPUTE DESERT' },
-  { id: 'final', name: 'Final Battle', desc: 'Stomp the distillation attack.', goal: { type: 'boss' }, storyOnly: true, title: 'CHAPTER 4 — THE FINAL BATTLE' },
+  { id: 'chase', name: 'The Chase', desc: 'Flee the frontier model.', goal: { type: 'mice', count: 80 }, storyOnly: true, title: 'CHAPTER 4 — THE CHASE' },
+  { id: 'final', name: 'Final Battle', desc: 'Stomp the distillation attack.', goal: { type: 'boss' }, storyOnly: true, title: 'CHAPTER 5 — THE FINAL BATTLE' },
 ];
-const STORY = ['paris', 'eu', 'compute', 'final'];
-const BOSS_W = 60, BOSS_H = 60, EXTRACT_TIME = 2.2;
+const STORY = ['paris', 'eu', 'compute', 'chase', 'final'];
+const BOSS_W = 72, BOSS_H = 80, EXTRACT_TIME = 2.2;
 
 const DLG_NAMES = { chonk: 'LE CHONK', white: 'MINETTE', catcatcher: 'THE CATCATCHER', eagle: 'UNCLE SAM', panda: 'PANDA', bureaucrat: 'THE BUREAUCRAT', altman: 'SAM ALTMAN' };
 const QUEST_DIALOGUE = [
-  { who: 'white', text: 'Le Chonk! There you are. I have been waiting.' },
-  { who: 'chonk', text: 'Minette! You are... white? And fabulous?' },
-  { who: 'white', text: 'Focus, handsome. The EU AI industry is in trouble.' },
-  { who: 'white', text: 'Red tape everywhere, no compute, and the Americans and Chinese are lapping us.' },
-  { who: 'chonk', text: 'So... I should run faster?' },
-  { who: 'white', text: 'Exactly! Three trials stand between us and glory. Will you help me?' },
-  { who: 'chonk', text: 'For you, Minette — anything. Let us save Europe!' },
+  { who: 'white', text: 'Le Chonk! There you are. I was starting to think the Catcatcher got you.' },
+  { who: 'chonk', text: 'Minette! You found me! You look... luminous today.' },
+  { who: 'white', text: 'Flattery will get you nowhere, handsome. Europe is in trouble.' },
+  { who: 'white', text: 'The EU AI industry is drowning in red tape, running on no compute, and the frontier models want our open weights dead.' },
+  { who: 'chonk', text: 'So the plan is... I run very fast?' },
+  { who: 'white', text: 'The plan is YOU. Three trials, one very fat cat. Will you help me save European AI?' },
+  { who: 'chonk', text: 'For you, Minette? I would run through a brick wall. Or a red tape. Same thing.' },
 ];
 const EU_END_DIALOGUE = [
-  { who: 'chonk', text: 'Minette! I found it — the AI Act! All the regulations in one book!' },
-  { who: 'white', text: 'The AI Act! You cut the red tape AND found the rulebook!' },
+  { who: 'chonk', text: 'Minette! I cut the red tape AND found the AI Act! Look at this book!' },
+  { who: 'white', text: 'You absolute unit. The rulebook AND the ribbon-cutting in one run.' },
   { who: 'bureaucrat', text: 'My regulations! My beautiful, beautiful regulations!' },
-  { who: 'white', text: 'One trial down. But we still have no compute...' },
-  { who: 'white', text: 'To the server desert, Le Chonk!' },
+  { who: 'chonk', text: 'Tell your forms I said goodbye.' },
+  { who: 'white', text: 'One trial down. But we still have no compute... to the server desert!' },
 ];
 const COMPUTE_END_DIALOGUE = [
   { who: 'chonk', text: 'Minette! I found Sam Altman\'s hidden RAM cache! It was behind the servers!' },
   { who: 'altman', text: 'Hey! That cache was supposed to be HIDDEN! ...Can I buy it back?' },
-  { who: 'white', text: 'Compute secured — and then some! One trial left...' },
-  { who: 'white', text: 'The final battle. The American and Chinese models are coming.' },
-  { who: 'chonk', text: 'Then they had better bring snacks. Let us go!' },
+  { who: 'chonk', text: 'You can buy me a baguette instead.' },
+  { who: 'white', text: 'Compute secured — and then some! But the frontier model is coming for our open weights. We have to run.' },
+];
+const CHASE_END_DIALOGUE = [
+  { who: 'chonk', text: 'Minette! I lost him! I think... I think I lost the giant panda!' },
+  { who: 'white', text: 'You did well. But he is not done — he wants every open weight destroyed.' },
+  { who: 'panda', text: 'You can run, fat cat. But your weights are MINE. I will distill every last one.' },
+  { who: 'chonk', text: 'Nobody distills Le Chonk. Nobody.' },
+  { who: 'white', text: 'Then it ends here. The arena. Jump on his head three times and Europe is safe!' },
 ];
 const PRE_BATTLE_DIALOGUE = [
   { who: 'eagle', text: 'Well, well. The EU sent... a cat.' },
-  { who: 'panda', text: 'A FAT cat. And open-weight, too. Cute.' },
-  { who: 'panda', text: 'I will DISTILL your knowledge, feline. Every trick you know becomes mine!' },
-  { who: 'chonk', text: 'Big talk for a walking server rack.' },
+  { who: 'panda', text: 'A FAT cat. And open-weight, too. I will DISTILL every trick you know!' },
+  { who: 'chonk', text: 'Big talk for a walking server rack with legs.' },
   { who: 'white', text: 'Le Chonk — when it slams down, jump on its head! Three good stomps and it is over!' },
-  { who: 'chonk', text: 'Stomp the panda. Got it. For Europe!' },
+  { who: 'chonk', text: 'Stomp the scary panda. For Europe. For open weights. For Minette!' },
 ];
 const VICTORY_DIALOGUE = [
-  { who: 'panda', text: 'My weights! My beautiful weights! You... you stomped me!' },
+  { who: 'panda', text: 'My weights! My beautiful weights! You... you STOMPED me!' },
   { who: 'eagle', text: 'I felt that from over here. Rematch. Later. Maybe.' },
-  { who: 'chonk', text: 'Distillation denied. Knowledge stays in Europe.' },
-  { who: 'white', text: 'You did it! Three trials, one very flat panda — the EU AI industry is saved!' },
+  { who: 'chonk', text: 'Distillation denied. Open weights stay open. And European.' },
+  { who: 'white', text: 'You did it! Five trials, one very flat panda — European AI is saved!' },
   { who: 'white', text: 'And I could not have done it without you, Le Chonk.' },
   { who: 'chonk', text: 'Same time tomorrow, Minette?' },
   { who: 'white', text: 'Every day, handsome.' },
@@ -1120,15 +1208,19 @@ function spawnPattern(g) {
   }
 }
 function pickObstacle(g, smallOnly = false) {
-  const all = smallOnly ? ['hydrant', 'bags', 'trashcan'] : ['trashcan', 'bench', 'hydrant', 'bike', 'cafe', 'bags'];
-  if (g.level && g.level.id === 'eu') all.push('paperwork', 'paperwork');
-  if (g.level && g.level.id === 'compute') all.push('server', 'server');
+  const lid = g.level ? g.level.id : 'endless';
+  let all;
+  if (lid === 'eu') all = ['paperwork', 'paperwork', 'paperwork', 'desk', 'desk'];
+  else if (lid === 'compute') all = ['server', 'server', 'server', 'gpu', 'gpu'];
+  else if (lid === 'chase') all = ['eagle', 'eagle', 'panda', 'panda'];
+  else all = smallOnly ? ['hydrant', 'bags', 'trashcan'] : ['trashcan', 'bench', 'hydrant', 'bike', 'cafe', 'bags'];
   return all[Math.floor(Math.random() * all.length)];
 }
 function makeObstacle(type, x) {
   const dims = {
     trashcan: { w: 20, h: 26 }, bench: { w: 36, h: 16 }, hydrant: { w: 14, h: 22 },
     bike: { w: 34, h: 22 }, cafe: { w: 28, h: 24 }, bags: { w: 28, h: 15 }, paperwork: { w: 20, h: 14 }, server: { w: 20, h: 26 },
+    desk: { w: 26, h: 18 }, gpu: { w: 24, h: 14 }, eagle: { w: 22, h: 24 }, panda: { w: 20, h: 20 },
   }[type];
   return { type, x, y: GROUND_Y - dims.h, w: dims.w, h: dims.h, hit: false };
 }
@@ -1376,7 +1468,8 @@ function update(dtReal) {
   }
 
   if (!g.boss && cat.x >= CAT_CAUGHT_X) {
-    gameOver('The Catcatcher got him!');
+    const lid = g.level ? g.level.id : 'endless';
+    gameOver(lid === 'eu' ? 'The bureaucrat caught him!' : lid === 'compute' ? 'Sam Altman caught him!' : lid === 'chase' ? 'The frontier model caught him!' : 'The Catcatcher got him!');
     return;
   }
 
@@ -1429,6 +1522,11 @@ function drawBackground(g) {
     sky.addColorStop(0.55, '#3A0E14');
     sky.addColorStop(0.85, '#5A1A1E');
     sky.addColorStop(1, '#8A3A2A');
+  } else if (lvl === 'chase') {
+    sky.addColorStop(0, '#12061C');
+    sky.addColorStop(0.55, '#2A0E2E');
+    sky.addColorStop(0.85, '#4A1230');
+    sky.addColorStop(1, '#6A1A2A');
   } else {
     sky.addColorStop(0, '#0B0714');
     sky.addColorStop(0.55, '#1E1133');
@@ -1440,7 +1538,7 @@ function drawBackground(g) {
   // horizon glow
   const glow = ctx.createLinearGradient(0, GROUND_Y - 26, 0, GROUND_Y);
   glow.addColorStop(0, 'rgba(255,130,5,0)');
-  const glowCol = lvl === 'eu' ? 'rgba(255,240,200,0.35)' : lvl === 'compute' ? 'rgba(90,255,200,0.16)' : lvl === 'final' ? 'rgba(255,60,40,0.25)' : 'rgba(255,130,5,0.28)';
+  const glowCol = lvl === 'eu' ? 'rgba(255,240,200,0.35)' : lvl === 'compute' ? 'rgba(90,255,200,0.16)' : lvl === 'final' ? 'rgba(255,60,40,0.25)' : lvl === 'chase' ? 'rgba(255,40,80,0.25)' : 'rgba(255,130,5,0.28)';
   glow.addColorStop(1, glowCol);
   ctx.fillStyle = glow;
   ctx.fillRect(0, GROUND_Y - 26, W, 26);
@@ -1527,7 +1625,7 @@ function drawFarLayer(g) {
     const ex = ex0 + k * EIFFEL_SPAN;
     if (ex > -120 && ex < W + 120) {
       if (lid === 'eu') drawAtomium(ex, GROUND_Y - 6);
-      else if (lid !== 'compute' && lid !== 'final') drawEiffel(ex, GROUND_Y - 6);
+      else if (lid !== 'compute' && lid !== 'final' && lid !== 'chase') drawEiffel(ex, GROUND_Y - 6);
     }
   }
   if (off > g.eiffelAt + EIFFEL_SPAN - W) g.eiffelAt += EIFFEL_SPAN;
@@ -1536,7 +1634,7 @@ function drawFarLayer(g) {
     const x = b.x - off;
     if (x > W + 40 || x + b.w < -40) continue;
     const y = GROUND_Y - 6 - b.h;
-    if (g.level && g.level.id === 'compute') { drawRack(x, y, b.w, b.h, g.t); continue; }
+    if (g.level && (g.level.id === 'compute' || g.level.id === 'chase')) { drawRack(x, y, b.w, b.h, g.t); continue; }
     if (lid === 'eu') {
       drawEUBuilding(x, y, b.w, b.h, false);
       if (b.flag) drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + b.w / 2 - 6), Math.round(y - 21));
@@ -1631,7 +1729,7 @@ function drawMidLayer(g) {
     const x = b.x - off;
     if (x > W + 50 || x + b.w < -50) continue;
     const y = GROUND_Y - b.h;
-    if (g.level && g.level.id === 'compute') { drawRack(x, y, b.w, b.h, g.t); continue; }
+    if (g.level && (g.level.id === 'compute' || g.level.id === 'chase')) { drawRack(x, y, b.w, b.h, g.t); continue; }
     if (lid === 'eu') {
       drawEUBuilding(x, y, b.w, b.h, true);
       if (b.flag) drawMap(EU_FLAG_MAP, EU_FLAG_PAL, Math.round(x + b.w / 2 - 6), Math.round(y - 21));
@@ -1673,7 +1771,7 @@ function drawGround(g) {
   // street base
   R('#241B35', 0, GROUND_Y, W, H - GROUND_Y);
   // curb
-  R(lid === 'compute' ? '#1E4A5A' : lid === 'final' ? '#6A2A2A' : '#4A3B63', 0, GROUND_Y, W, 3);
+  R(lid === 'compute' ? '#1E4A5A' : lid === 'final' ? '#6A2A2A' : lid === 'chase' ? '#4A1230' : '#4A3B63', 0, GROUND_Y, W, 3);
   R('#150C24', 0, GROUND_Y + 3, W, 2);
   // cobblestones (two staggered rows, scroll with distance)
   const stoneW = 22, stoneH = 9;
@@ -1811,6 +1909,13 @@ function drawMouse(m, g) {
     R('#E10500', x + 5, y + 6, 3, 3);
     return;
   }
+  if (g.level && (g.level.id === 'chase' || g.level.id === 'final')) {
+    R(m.golden ? '#FFD800' : '#5AA0FF', x - 2, y - 5, 11, 14);
+    R(m.golden ? '#FFAF00' : '#2A5FD0', x - 2, y - 5, 11, 3);
+    R('#FFFAEB', x + 1, y + 1, 5, 5);
+    R('#171722', x + 2, y + 6, 3, 2);
+    return;
+  }
   if (g.level && g.level.id === 'compute' && !m.golden) {
     R('#2E7D4F', x - 2, y - 2, 12, 9);
     R('#1E5A38', x - 2, y + 5, 12, 2);
@@ -1920,6 +2025,22 @@ function drawObstacle(o) {
     }
     case 'server': {
       drawMap(SERVER_MAP, SERVER_PAL, x, y);
+      break;
+    }
+    case 'desk': {
+      drawMap(DESK_MAP, DESK_PAL, x, y);
+      break;
+    }
+    case 'gpu': {
+      drawMap(GPU_MAP, GPU_PAL, x, y);
+      break;
+    }
+    case 'eagle': {
+      drawMap(EAGLE_MAP, EAGLE_PAL, x, y);
+      break;
+    }
+    case 'panda': {
+      drawMap(PANDA_MAP, PANDA_PAL, x, y);
       break;
     }
   }
@@ -2208,6 +2329,7 @@ function draw() {
       const lid = g.level ? g.level.id : 'endless';
       if (lid === 'eu') drawBureaucrat(g);
       else if (lid === 'compute') drawAltman(g);
+      else if (lid === 'chase') drawPandaChaser(g);
       else drawCatcatcher(g);
     }
     if (g.boss) drawBoss(g);
@@ -2325,15 +2447,15 @@ function updateHUD(dt) {
   const g = game;
   hud.score.textContent = Math.floor(g.score).toString();
   const goal = g.level.goal;
+  const lid = g.level.id;
+  $('hud-mice-label').textContent = lid === 'eu' ? 'Regs' : lid === 'compute' ? 'Chips' : (lid === 'chase' || lid === 'final') ? 'Weights' : 'Mice';
+  $('danger-word').textContent = lid === 'eu' ? '☠ Bureaucrat' : lid === 'compute' ? '☠ Sam Altman' : lid === 'chase' ? '☠ Frontier Model' : lid === 'final' ? '☠ Panda Boss' : '☠ Catcatcher';
   if (goal && goal.type === 'regs') {
     hud.mice.textContent = g.regCount + '/' + goal.count;
-    $('hud-mice-label').textContent = 'Regs';
   } else if (goal && goal.type === 'mice') {
     hud.mice.textContent = g.mouseCount + '/' + goal.count;
-    $('hud-mice-label').textContent = 'Mice';
   } else {
     hud.mice.textContent = g.mouseCount.toString();
-    $('hud-mice-label').textContent = g.level.id === 'compute' ? 'Chips' : 'Mice';
   }
   hud.dist.textContent = Math.floor(g.distance / 10) + 'm';
   hud.speed.textContent = 'x' + (g.speed / BASE_SPEED).toFixed(1);
@@ -2604,7 +2726,7 @@ function updateBoss(g, dt) {
   const pb = playerBox(p);
   const bb = { x: b.x + 8, y: b.y + 6, w: BOSS_W - 16, h: BOSS_H - 10 };
   if (aabb(pb, bb) && p.extractT <= 0) {
-    const stomping = p.vy > 0 && p.y <= b.y + 22 && b.state !== 'stun';
+    const stomping = p.vy > 0 && p.y <= b.y + 26 && b.state !== 'stun';
     if (stomping) {
       b.hp--;
       g.score += 150;
@@ -2692,24 +2814,42 @@ function drawAltman(g) {
   if (danger > 0.55) { R('#171722', x + 12, y - 54, 4, 1); R('#171722', x + 18, y - 54, 4, 1); }
 }
 
+function drawPandaChaser(g) {
+  const x = Math.round(g.cat.x), t = g.t;
+  const step = Math.sin(t * 12);
+  const y = GROUND_Y - 40 - Math.abs(step) * 2;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.arc(x + 18, GROUND_Y - 18, 22, 0, 6.283); ctx.fill();
+  drawMap(BOSS_MAP, BOSS_PAL, x, y, 1, false, ctx);
+  R('#E10500', x + 11, y + 14, 4, 3);
+  R('#E10500', x + 21, y + 14, 4, 3);
+}
+
 function drawBoss(g) {
   const b = g.boss;
   const bob = b.state === 'idle' ? Math.sin(g.t * 3) * 2 : 0;
   const crouch = b.state === 'crouch' ? 6 : 0;
   const x = Math.round(b.x), y = Math.round(b.y + bob + crouch);
+  if (!b.defeated) {
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.arc(x + BOSS_W / 2, y + BOSS_H - 14, BOSS_W * 0.55, 0, 6.283); ctx.fill();
+  }
   ctx.save();
   if (b.defeated) {
     ctx.translate(x + BOSS_W / 2, y + BOSS_H / 2);
     ctx.rotate(b.rot);
     ctx.translate(-BOSS_W / 2, -BOSS_H / 2);
-    drawMap(PANDA_MAP, PANDA_PAL, 0, 0, 3, true, ctx);
+    drawMap(BOSS_MAP, BOSS_PAL, 0, 0, 2, true, ctx);
   } else {
-    drawMap(PANDA_MAP, PANDA_PAL, x, y, 3, true, ctx);
+    drawMap(BOSS_MAP, BOSS_PAL, x, y, 2, true, ctx);
+    ctx.fillStyle = 'rgba(225,0,0,0.35)';
+    ctx.fillRect(x + 20, y + 26, 12, 8);
+    ctx.fillRect(x + 40, y + 26, 12, 8);
   }
   ctx.restore();
   if (b.defeated) return;
   for (let i = 0; i < 3; i++) {
-    const hx = x + BOSS_W / 2 - 24 + i * 17, hy = y - 16;
+    const hx = x + BOSS_W / 2 - 30 + i * 20, hy = y - 22;
     if (i < b.hp) drawMap(HEART_MAP, HEART_PAL, hx, hy, 2, false, ctx);
     else drawMap(HEART_MAP, { o: '#4A3B63', '#': '#2A2138' }, hx, hy, 2, false, ctx);
   }
@@ -2717,15 +2857,15 @@ function drawBoss(g) {
     ctx.font = '8px "Press Start 2P", monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#000';
-    ctx.fillText('DISTILL!', x + BOSS_W / 2 + 1, y - 25);
+    ctx.fillText('DISTILL!', x + BOSS_W / 2 + 1, y - 31);
     ctx.fillStyle = COL.red;
-    ctx.fillText('DISTILL!', x + BOSS_W / 2, y - 26);
+    ctx.fillText('DISTILL!', x + BOSS_W / 2, y - 32);
     ctx.textAlign = 'left';
   }
   if (b.state === 'stun') {
     for (let i = 0; i < 3; i++) {
       const a = g.t * 6 + i * 2.094;
-      R(COL.yellow, x + BOSS_W / 2 + Math.cos(a) * 16 - 1, y - 8 + Math.sin(a) * 4, 3, 3);
+      R(COL.yellow, x + BOSS_W / 2 + Math.cos(a) * 20 - 1, y - 12 + Math.sin(a) * 5, 3, 3);
     }
   }
 }
@@ -2767,7 +2907,8 @@ function recordRun(g) {
 
 function storyGoalReached(g) {
   if (g.chapter === 2) startEnding('RAM CACHE FOUND!', COMPUTE_END_DIALOGUE, () => beginChapter(3), 'ram');
-  else if (g.chapter === 3) startEnding('VICTORY!', VICTORY_DIALOGUE, () => storyComplete());
+  else if (g.chapter === 3) startEnding('ESCAPED!', CHASE_END_DIALOGUE, () => beginChapter(4));
+  else if (g.chapter === 4) startEnding('VICTORY!', VICTORY_DIALOGUE, () => storyComplete());
 }
 
 function startEnding(banner, lines, onDone, prop) {
@@ -2836,7 +2977,7 @@ function beginChapter(n) {
   storyChapter = n;
   persistStory();
   const id = STORY[n];
-  if (n === 3) { startDialogue(PRE_BATTLE_DIALOGUE, () => startGame(id, n)); return; }
+  if (n === 4) { startDialogue(PRE_BATTLE_DIALOGUE, () => startGame(id, n)); return; }
   startGame(id, n);
 }
 
@@ -3061,7 +3202,7 @@ function updateMenuLevel() {
   $('menu-level').textContent = l.name + (levelsDone[l.id] ? ' ★' : '');
   $('menu-best').textContent = levelBest(selectedLevel);
   renderHiscores($('menu-hiscores'), null, selectedLevel);
-  $('btn-story').textContent = storyDone ? 'STORY MODE ★' : storyChapter > 0 ? 'STORY MODE ' + storyChapter + '/4' : 'STORY MODE';
+  $('btn-story').textContent = storyDone ? 'STORY MODE ★' : storyChapter > 0 ? 'STORY MODE ' + storyChapter + '/' + STORY.length : 'STORY MODE';
 }
 
 function renderLevelList() {

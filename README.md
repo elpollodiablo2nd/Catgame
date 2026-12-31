@@ -44,30 +44,41 @@ get a ★.
 
 ## Story Mode
 
-**STORY MODE** on the menu runs a 4-chapter story with old-school dialogue
-cutscenes: animal portraits, typewriter text, tap/space to advance, and the
-speaking portrait lights up. Progress saves automatically (`chonk_story`);
-the menu button shows chapter progress and a ★ when complete.
+**STORY MODE** on the menu runs a 5-chapter story with old-school dialogue
+cutscenes: animal portraits, a speaker portrait inside the dialogue box,
+typewriter text, tap/space to advance, and the speaking portrait lights up.
+Progress saves automatically (`chonk_story`); the menu button shows chapter
+progress (`STORY MODE 2/5`) and a ★ when complete.
 
 1. **Paris** — collect 100 mice. At the end Le Chonk meets **Minette**, the
    white cat, who gives him a quest: save the EU AI industry.
 2. **EU Quarter — Cut the Red Tape** — daytime Brussels (blue sky, clouds,
    grey EU buildings, Atomium, EU flags) with a **bureaucrat** chaser.
-   Mice are replaced by **regulation documents**; collect 80 and Le Chonk
-   **bursts through a red tape** stretched across the street — the tape
-   splits, the golden **AI Act** flutters down → "AI ACT FOUND!" ending.
-3. **Compute Desert** — server-rack skyline with blinking LEDs, chip mice,
-   server obstacles, and **Sam Altman** in a hoodie on your tail. Collect
-   120 chips, then Le Chonk finds **Sam Altman's hidden RAM cache**
-   ("RAM CACHE FOUND!" — a RAM stick descends with a glow) → ending dialogue.
-4. **Final Battle** — the Catcatcher is replaced by the **Chinese open-weight
-   model** (a giant panda boss) attacking with distillation. Jump on its head
-   to stomp it (3 stomps to win). Get hit and you are **stuck while it extracts
-   your knowledge** (EXTRACTING... bar); three hits fill the DISTILLED meter and
-   trigger a new distillation capture animation. Win → victory cutscene → **THE END**.
+   Mice are replaced by **regulation documents**; obstacles are paperwork
+   and bureaucrat **desks** only. Collect 80 and Le Chonk **bursts through
+   a red tape** stretched across the street — the tape splits, the golden
+   **AI Act** flutters down → "AI ACT FOUND!" ending.
+3. **Compute Desert** — server-rack skyline with blinking LEDs, **chip**
+   collectibles, **server racks and GPU cards** as obstacles, and **Sam
+   Altman** in a hoodie on your tail. Collect 120 chips, then Le Chonk
+   finds **Sam Altman's hidden RAM cache** ("RAM CACHE FOUND!").
+4. **The Chase** — the frontier model's data fortress (dark red sky, server
+   racks). Le Chonk flees the **giant panda** (full-body, glowing red eyes)
+   while collecting **open weights** (blue files); obstacles are **eagle**
+   and **panda** minions only. Survive 80 weights → "ESCAPED!" → the panda
+   corners him in the arena.
+5. **Final Battle** — the **scary full-body panda boss** (red glowing eyes,
+   teeth, claws, dark aura) attacks with distillation. Jump on its head to
+   stomp it (3 stomps to win). Get hit and you are **stuck while it extracts
+   your knowledge**; three hits fill the DISTILLED meter and trigger the
+   distillation capture animation. Win → victory cutscene → **THE END**.
 
-Each level also has its own chaser in regular play: Catcatcher (Paris/Endless),
-bureaucrat (EU Quarter), Sam Altman (Compute Desert).
+Every level has its own chaser, collectible, obstacle set, sky and HUD
+labels: Catcatcher + mice + Paris street furniture (Paris/Endless),
+bureaucrat + regulations + paperwork/desks (EU Quarter), Sam Altman +
+chips + servers/GPUs (Compute Desert), the frontier panda + open weights +
+eagle/panda minions (The Chase), and the panda boss (Final Battle). The HUD
+danger label and the game-over reason name the chaser of the current level.
 
 ## How to play
 
@@ -130,25 +141,31 @@ bureaucrat (EU Quarter), Sam Altman (Compute Desert).
   unlit lampposts in `drawLamps()`. `drawAtomium()` (procedural spheres +
   tubes, EU flag on top) replaces `drawEiffel()`, and EU flags are drawn
   on far/mid rooftops and lampposts (`flag` properties from `fillLayer()`).
-- Story mode: `STORY` lists chapter level ids; `beginChapter()`/`startStory()`
-  drive progression (persisted in `chonk_story`). Cutscenes use the `dialogue`
-  state (`startDialogue()`/`advanceDialogue()`/`updateDialogue()`) with
-  `drawPortrait()` portraits (side portraits + a speaker portrait inside the
-  dialogue box, `#dlg-face`) and typewriter text, and the `ending` state
-  (`startEnding()`) for banner + confetti transitions. Goal types: `mice`
-  (Paris, Compute), `regs` (EU Quarter — documents via `collectMouse()`/
-  `drawMouse()`, ending in `startAIFact()` → `showLevelComplete()`), and
-  `boss` (Final Battle). Goal levels spawn denser collectible lines
-  (62% vs 46% of patterns, 5–8 per line) and cap the chaser ramp at 9 px/s
-  (vs 15) so long quotas stay survivable. The EU ending is the `tape` state
+- Story mode: `STORY` lists the 5 chapter level ids; `beginChapter()`/
+  `startStory()` drive progression (persisted in `chonk_story`). Cutscenes
+  use the `dialogue` state (`startDialogue()`/`advanceDialogue()`/
+  `updateDialogue()`) with `drawPortrait()` portraits (side portraits + a
+  speaker portrait inside the dialogue box, `#dlg-face`) and typewriter
+  text, and the `ending` state (`startEnding()`) for banner + confetti
+  transitions. Goal types: `mice` (Paris, Compute, Chase), `regs` (EU
+  Quarter — documents via `collectMouse()`/`drawMouse()`), and `boss`
+  (Final Battle). Goal levels spawn denser collectible lines (62% vs 46%
+  of patterns, 5–8 per line) and cap the chaser ramp at 9 px/s (vs 15) so
+  long quotas stay survivable. The EU ending is the `tape` state
   (`startTape()`/`updateTape()`/`drawTape()`): a red band across the street
   splits at Le Chonk, particles burst, and the golden AI Act descends.
   The compute ending passes a `prop` to `startEnding()` — `drawEnding()`
-  renders a descending RAM stick for `RAM CACHE FOUND!`. The final boss lives in
-  `updateBoss()`/`drawBoss()` (stomp = jump on its head; hits fill
-  `distillPct` and trigger `drawDistillCapture()`). Per-level chasers:
-  `drawBureaucrat()` (EU), `drawAltman()` (compute), `drawCatcatcher()`
-  (everything else); the boss replaces the chaser in the final level.
+  renders a descending RAM stick for `RAM CACHE FOUND!`.
+- Per-level content: `pickObstacle()` returns level-specific obstacle pools
+  (Paris furniture / paperwork+desk / server+GPU / eagle+panda), and
+  `drawMouse()` draws level-specific collectibles (mice, regulation
+  documents, chips, open-weight files). Chasers: `drawCatcatcher()`
+  (Paris/Endless), `drawBureaucrat()` (EU), `drawAltman()` (compute),
+  `drawPandaChaser()` (chase — a mini version of the boss), and the boss
+  itself in the final level (`updateBoss()`/`drawBoss()` with the full-body
+  `BOSS_MAP`: stomp = jump on its head; hits fill `distillPct` and trigger
+  `drawDistillCapture()`). HUD labels (`#hud-mice-label`, `#danger-word`)
+  and game-over reasons are set per level in `updateHUD()`/`update()`.
 
 Test hooks are exposed on `window.__chonck` (state snapshots, spawning,
 jump/pause controls) for automated playtesting.
